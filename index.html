@@ -376,10 +376,41 @@
   #resumeBtn{background:#227544;color:#fff}
   #restartBtn{background:var(--yellow);color:#3a2a00}
   #quitBtn{background:var(--soft);color:var(--navy)}
+  /* vidas da corrida sozinho: 3 corações que apagam a cada batida.
+     Na sala e no telão não há morte, então eles nem aparecem. */
+  #hudLives{display:none;gap:2px;padding-left:13px;padding-right:13px}
+  body.game:not(.room-race):not(.spec) #hudLives{display:flex}
+  #hudLives .heart{font-size:17px;line-height:1}
+  #hudLives .heart.off{opacity:.28;filter:grayscale(1)}
+  #hudLives .heart.pop{animation:heartPop .45s ease-out}
+  @keyframes heartPop{0%{transform:scale(1.7)}100%{transform:scale(1)}}
+  @media (prefers-reduced-motion:reduce){
+    #hudLives .heart.pop{animation:none}
+  }
+  /* morte no solo: cartão curto, só distância, moedas e os botões */
+  #deathCard{position:absolute;inset:0;display:grid;place-items:center;
+    background:rgba(10,25,45,.55);pointer-events:auto;z-index:8;padding:14px;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  #deathCard[hidden]{display:none!important}
+  body.room-race #deathCard,body.spec #deathCard{display:none!important}
+  .death-box{background:#fff;border-radius:22px;padding:22px;
+    width:min(330px,88vw);text-align:center;
+    box-shadow:0 18px 50px rgba(10,25,45,.5)}
+  .death-box h2{margin:0 0 8px;color:var(--navy);font-size:27px}
+  .death-stats{margin:0 0 4px;font-size:21px;font-weight:900;
+    color:var(--ink);font-variant-numeric:tabular-nums}
+  .death-box button{display:block;width:100%;border:0;border-radius:14px;
+    padding:14px;font-weight:900;font-size:17px;margin-top:10px;
+    font-variant-numeric:tabular-nums}
+  #reviveBtn{background:#227544;color:#fff}
+  #deathQuitBtn{background:var(--soft);color:var(--navy)}
   @media (max-width:640px){
     .hud-stat{font-size:16px;padding:7px 13px}
+    .hud-stats{flex-wrap:wrap;max-width:64vw}
+    #hudLives{padding-left:11px;padding-right:11px}
+    #hudLives .heart{font-size:15px}
     .hud-btns button{padding:0 11px;font-size:13.5px;min-height:40px}
-    #biomeBanner{font-size:16.5px;top:66px}
+    #biomeBanner{font-size:16.5px;top:108px}
     #toast{font-size:15px;max-width:92vw;white-space:normal;text-align:center}
     .fx{font-size:12.5px;padding:5px 10px 5px 8px}
     .fx .fx-bar{width:40px}
@@ -572,14 +603,256 @@
     .spec-num.p1{width:60px;height:60px;font-size:40px}
     #specStandingsList li.top{padding:6px 10px}
   }
+  /* ---------- menu inicial agrupado + telas internas ----------
+     Padrão aprovado: menu com tudo agrupado nos seus botões; ao
+     clicar, os botões de baixo somem e a tela abre completa, só
+     com o botão de voltar ao menu principal no topo. */
+  body[data-screen="menu"]:not(.game):not(.spec) .panel{display:none}
+  body[data-screen="menu"]:not(.game):not(.spec) .stage{height:100dvh;min-height:0}
+  body[data-screen="menu"]:not(.game):not(.spec) .stage-top,body[data-screen="menu"]:not(.game):not(.spec) .stage-bottom,
+  body[data-screen="menu"] .pose-bar{display:none}
+  body:not([data-screen="menu"]) #menuUI{display:none}
+  body.game #menuUI,body.spec #menuUI{display:none!important}
+  body[data-screen="avatar"]:not(.game):not(.spec) .stage{height:47dvh;min-height:330px}
+  body[data-screen="loja"]:not(.game):not(.spec) .stage{height:32dvh;min-height:230px}
+  body[data-screen="loja"]:not(.game):not(.spec) .stage-top,body[data-screen="loja"]:not(.game):not(.spec) .stage-bottom,
+  body[data-screen="loja"] .pose-bar{display:none}
+  body[data-screen="sala"]:not(.game):not(.spec) .stage,body[data-screen="telao"]:not(.game):not(.spec) .stage,
+  body[data-screen="missoes"]:not(.game):not(.spec) .stage,body[data-screen="desafio"]:not(.game):not(.spec) .stage,
+  body[data-screen="ranking"]:not(.game):not(.spec) .stage,body[data-screen="config"]:not(.game):not(.spec) .stage{display:none}
+  body[data-screen="sala"]:not(.game):not(.spec) .wrap,body[data-screen="telao"]:not(.game):not(.spec) .wrap,
+  body[data-screen="missoes"]:not(.game):not(.spec) .wrap,body[data-screen="desafio"]:not(.game):not(.spec) .wrap,
+  body[data-screen="ranking"]:not(.game):not(.spec) .wrap,body[data-screen="config"]:not(.game):not(.spec) .wrap{display:block}
+  .panel{max-width:640px;margin:0 auto;width:100%}
+  body[data-screen="avatar"]:not(.game):not(.spec) .panel,body[data-screen="loja"]:not(.game):not(.spec) .panel{
+    height:53dvh;overflow-y:auto}
+  body[data-screen="loja"]:not(.game):not(.spec) .panel{height:68dvh}
+  body[data-screen="sala"]:not(.game):not(.spec) .panel,body[data-screen="telao"]:not(.game):not(.spec) .panel,
+  body[data-screen="missoes"]:not(.game):not(.spec) .panel,body[data-screen="desafio"]:not(.game):not(.spec) .panel,
+  body[data-screen="ranking"]:not(.game):not(.spec) .panel,body[data-screen="config"]:not(.game):not(.spec) .panel{
+    min-height:100dvh}
+  @media (min-width:900px){
+    .wrap{display:block;max-width:none}
+    body[data-screen="avatar"]:not(.game):not(.spec) .stage,body[data-screen="loja"]:not(.game):not(.spec) .stage{
+      height:52dvh;min-height:380px}
+    body[data-screen="avatar"]:not(.game):not(.spec) .panel,body[data-screen="loja"]:not(.game):not(.spec) .panel{
+      height:48dvh}
+    .panel{padding:16px 20px 32px}
+  }
+  /* menu inicial por cima do avatar 3D */
+  #menuUI{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;
+    pointer-events:none;padding:calc(10px + env(safe-area-inset-top,0px)) 12px
+    calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #menuUI button{pointer-events:auto}
+  .menu-top{display:flex;gap:7px;align-items:stretch}
+  .menu-top button{border:0;border-radius:15px;background:rgba(15,39,71,.9);
+    color:#fff;font-weight:900;font-size:13.5px;padding:8px 10px;min-height:52px;
+    box-shadow:0 4px 14px rgba(10,25,45,.35);line-height:1.15}
+  .menu-top button .ico{display:block;font-size:20px;line-height:1.1}
+  .menu-top .grow{flex:1}
+  #menuCoins{display:flex;align-items:center;gap:7px;background:rgba(245,185,13,.96);
+    color:#3a2a00;border-radius:15px;padding:8px 14px;font-weight:900;font-size:18px;
+    box-shadow:0 4px 14px rgba(10,25,45,.35);font-variant-numeric:tabular-nums;
+    pointer-events:auto;border:0;min-height:52px}
+  .coin-ico{width:20px;height:20px;border-radius:50%;flex:none;display:inline-block;
+    background:radial-gradient(circle at 35% 32%,#ffe98a,#f5b90d 62%,#c98a04);
+    box-shadow:inset 0 0 0 2px rgba(146,90,0,.55)}
+  .menu-title{text-align:center;margin-top:14px;pointer-events:none}
+  .menu-title h1{margin:0;font-size:clamp(34px,9.5vw,58px);line-height:.98;
+    font-weight:900;color:#fff;letter-spacing:.01em;
+    text-shadow:0 3px 0 var(--navy),0 8px 24px rgba(10,25,45,.55)}
+  .menu-title h1 .amarelo{color:var(--yellow)}
+  .menu-title p{margin:6px 0 0;font-weight:900;color:#fff;font-size:15px;
+    text-shadow:0 2px 8px rgba(10,25,45,.7)}
+  .menu-spacer{flex:1}
+  #runBtn{pointer-events:auto;width:min(430px,92vw);margin:0 auto 12px;display:block;
+    border:0;border-radius:20px;padding:17px 14px;
+    background:linear-gradient(180deg,#35a35f,#227544);color:#fff;
+    font-weight:900;font-size:25px;letter-spacing:.02em;
+    box-shadow:0 8px 22px rgba(20,80,45,.45),inset 0 -4px 0 rgba(0,0,0,.2)}
+  #runBtn small{display:block;font-size:13px;font-weight:800;opacity:.95;margin-top:2px}
+  #runBtn:active{transform:translateY(1px)}
+  .menu-bottom{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .menu-bottom button{border:0;border-radius:18px;padding:12px 4px 10px;
+    background:rgba(255,255,255,.95);color:var(--navy);font-weight:900;font-size:15px;
+    box-shadow:0 6px 18px rgba(10,25,45,.35);min-height:74px;line-height:1.15}
+  .menu-bottom button .ico{display:block;font-size:27px;line-height:1.15}
+  .menu-bottom button:active{background:var(--yellow)}
+  .menu-best{text-align:center;color:#fff;font-weight:900;font-size:14px;
+    margin:0 0 10px;text-shadow:0 2px 8px rgba(10,25,45,.75);pointer-events:none}
+  .menu-best[hidden]{display:none}
+  /* cabeçalho das telas internas: só voltar (+ título e moedas) */
+  .screen-head{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+  .back-btn{border:0;border-radius:999px;background:var(--navy);color:#fff;
+    font-weight:900;font-size:15px;padding:10px 16px;min-height:46px;flex:none;
+    box-shadow:0 4px 12px rgba(15,39,71,.3)}
+  .screen-head h2{margin:0;font-size:clamp(19px,5.6vw,23px);color:var(--navy);
+    flex:1;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* avatar e loja: voltar/título/moedas por cima do palco, no topo */
+  body[data-screen="avatar"] .screen-head,body[data-screen="loja"] .screen-head{
+    position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:12px;right:12px;
+    z-index:8;margin:0;pointer-events:none}
+  body[data-screen="avatar"] .screen-head .back-btn,
+  body[data-screen="loja"] .screen-head .back-btn{pointer-events:auto}
+  body[data-screen="avatar"] .screen-head h2,
+  body[data-screen="loja"] .screen-head h2{display:none}
+  body[data-screen="avatar"]:not(.game):not(.spec) .stage-top{top:60px}
+  body[data-screen="avatar"] #emotesBtn{top:106px}
+  body[data-screen="avatar"] .pose-bar{top:156px}
+  body[data-screen="avatar"] .coins-pill,body[data-screen="loja"] .coins-pill{
+    margin-left:auto}
+  @media (min-width:900px){
+    #menuUI{width:min(640px,100%);margin:0 auto}
+  }
+  .coins-pill{display:flex;align-items:center;gap:7px;background:#fff3cf;
+    border:2px solid var(--yellow);color:#5c4300;border-radius:999px;
+    padding:7px 14px;font-weight:900;font-size:16px;flex:none;
+    font-variant-numeric:tabular-nums}
+  .screen-sec{display:none}
+  body[data-screen="avatar"] #sec-avatar,body[data-screen="sala"] #sec-sala,
+  body[data-screen="telao"] #sec-telao,body[data-screen="loja"] #sec-loja,
+  body[data-screen="missoes"] #sec-missoes,body[data-screen="desafio"] #sec-desafio,
+  body[data-screen="ranking"] #sec-ranking,body[data-screen="config"] #sec-config{
+    display:block}
+  /* emotes no avatar: botão abre as três posições */
+  #emotesBtn{position:absolute;left:12px;top:58px;z-index:5;border:0;
+    border-radius:999px;padding:0 16px;min-height:42px;background:var(--yellow);
+    color:#3a2a00;font-weight:900;font-size:14.5px;
+    box-shadow:0 4px 14px rgba(10,25,45,.3);display:none}
+  body[data-screen="avatar"] #emotesBtn{display:block}
+  body.game #emotesBtn,body.spec #emotesBtn{display:none!important}
+  .pose-bar{top:108px}
+  .pose-bar[hidden]{display:none}
+  /* peças trancadas na personalização: levam para a LOJA */
+  .thumb.locked img,.thumb.locked svg{opacity:.45;filter:grayscale(.4)}
+  .thumb .lock,.sw .lock{position:absolute;top:5px;right:5px;background:rgba(15,39,71,.92);
+    color:#fff;border-radius:999px;font-size:11px;font-weight:900;padding:3px 8px;
+    pointer-events:none}
+  .sw .lock{top:-7px;right:-9px;font-size:10px;padding:2px 6px}
+  /* loja */
+  .shop-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .shop-tabs button{border:2px solid var(--line);background:var(--soft);
+    color:var(--muted);border-radius:14px;font-weight:900;font-size:16px;padding:12px 4px}
+  .shop-tabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .shop-note{background:#fff8dc;border:1px solid #ecd27a;color:#5c4700;
+    border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.45;margin:0 0 12px}
+  .shop-msg{font-weight:900;color:var(--navy);min-height:22px;margin:0 0 10px;font-size:14.5px}
+  .shop-msg.bad{color:#a11d1d}
+  .shop-group{margin:0 0 16px}
+  .shop-group h3{margin:0 0 9px;font-size:15px;color:var(--navy)}
+  .shop-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+  @media (max-width:420px){.shop-grid{grid-template-columns:repeat(2,1fr)}}
+  .skin-card{border:2px solid var(--line);border-radius:16px;background:#fff;
+    padding:8px;text-align:center;display:flex;flex-direction:column;gap:6px}
+  .skin-card.equipped{border-color:var(--green);box-shadow:inset 0 0 0 2px var(--green)}
+  .skin-thumb{aspect-ratio:1;border-radius:12px;overflow:hidden;display:grid;
+    place-items:center;background:linear-gradient(180deg,#dff1fb,#eef7ee);
+    font-size:44px}
+  .skin-thumb img{width:100%;height:100%;object-fit:contain;display:block}
+  .skin-thumb .swatch-big{width:58%;height:58%;border-radius:50%;
+    box-shadow:inset 0 0 0 3px rgba(255,255,255,.7),0 3px 8px rgba(15,39,71,.25)}
+  .skin-name{font-weight:900;font-size:13.5px;color:var(--ink);line-height:1.2;min-height:32px}
+  .skin-btn{border:0;border-radius:11px;padding:10px 4px;font-weight:900;font-size:13.5px;
+    background:var(--yellow);color:#3a2a00;width:100%}
+  .skin-btn.owned{background:var(--soft);color:var(--navy)}
+  .skin-btn.equipped{background:var(--green);color:#fff}
+  .skin-btn.cant{background:#e8edf2;color:#7a8794}
+  /* melhorias */
+  .upgrade-card{border:2px solid var(--line);border-radius:16px;background:#fff;
+    padding:12px;margin-bottom:10px;display:flex;gap:12px;align-items:center}
+  .upgrade-ico{font-size:38px;flex:none;width:58px;height:58px;display:grid;
+    place-items:center;background:var(--soft);border-radius:14px}
+  .upgrade-info{flex:1;min-width:0}
+  .upgrade-info h4{margin:0 0 8px;font-size:15.5px;color:var(--navy)}
+  .upgrade-info p{margin:0 0 7px;font-size:12.5px;color:var(--muted);line-height:1.35}
+  .level-bars{display:flex;gap:4px}
+  .level-bars span{width:30px;height:9px;border-radius:99px;background:#dbe4ee}
+  .level-bars span.on{background:var(--yellow);box-shadow:inset 0 0 0 1px #c98a04}
+  .upgrade-btn{border:0;border-radius:12px;padding:12px 10px;font-weight:900;
+    font-size:14px;background:#227544;color:#fff;flex:none;min-width:104px;line-height:1.25}
+  .upgrade-btn small{display:block;font-size:12px;opacity:.92}
+  .upgrade-btn.max{background:#e8edf2;color:#7a8794}
+  .upgrade-btn.cant{background:#9db8d2}
+  /* missões, desafio, ranking */
+  .mission-card{border:2px solid var(--line);border-radius:16px;background:#fff;
+    padding:13px;margin-bottom:10px}
+  .mission-card.done{border-color:var(--green)}
+  .mission-card h4{margin:0 0 3px;font-size:15.5px;color:var(--navy)}
+  .mission-card p{margin:0 0 9px;font-size:13px;color:var(--muted);line-height:1.4}
+  .progress-track{height:13px;border-radius:99px;background:#dbe4ee;overflow:hidden}
+  .progress-fill{height:100%;border-radius:99px;
+    background:linear-gradient(90deg,#35a35f,#227544);width:0}
+  .mission-row{display:flex;align-items:center;gap:10px;margin-top:9px}
+  .mission-row .prog{flex:1;font-weight:900;color:var(--navy);font-size:13.5px;
+    font-variant-numeric:tabular-nums}
+  .claim-btn{border:0;border-radius:12px;padding:11px 14px;font-weight:900;
+    background:var(--yellow);color:#3a2a00;font-size:14px}
+  .claim-btn:disabled{background:#e8edf2;color:#7a8794;cursor:default}
+  .claim-btn.claimed{background:var(--green);color:#fff}
+  .daily-hero{background:linear-gradient(160deg,#17365e,#1d4a2e);color:#fff;
+    border-radius:20px;padding:18px;margin-bottom:14px;text-align:center}
+  .daily-hero .big{font-size:44px;line-height:1.1}
+  .daily-hero h3{margin:4px 0 4px;font-size:22px}
+  .daily-hero p{margin:0;font-size:14px;opacity:.94;line-height:1.45}
+  .rank-podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;
+    margin:6px 0 16px}
+  .rank-step{flex:1;max-width:150px;border-radius:14px 14px 6px 6px;text-align:center;
+    padding:12px 6px 10px;font-weight:900;color:#2c2100;min-width:0}
+  .rank-step.p1{background:linear-gradient(180deg,#ffe98a,#f5b90d);min-height:138px}
+  .rank-step.p2{background:linear-gradient(180deg,#f2f4f6,#c7d0d9);min-height:108px}
+  .rank-step.p3{background:linear-gradient(180deg,#f3c49b,#d98a4b);min-height:88px}
+  .rank-step .medal{display:block;font-size:34px;line-height:1.15}
+  .rank-step .rname{display:block;overflow:hidden;text-overflow:ellipsis;
+    white-space:nowrap;font-size:15px}
+  .rank-step .rdist{display:block;font-size:13px;font-variant-numeric:tabular-nums}
+  .rank-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  .rank-list li{display:flex;gap:10px;align-items:center;background:var(--soft);
+    border-radius:12px;padding:11px 13px;font-weight:800;
+    font-variant-numeric:tabular-nums}
+  .rank-list li.me{background:#fff1c2;box-shadow:inset 0 0 0 2px var(--yellow)}
+  .rank-list .pos{flex:none;width:40px;font-weight:900;color:var(--navy)}
+  .rank-list .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rank-empty{text-align:center;color:var(--muted);font-size:15px;line-height:1.55;
+    padding:26px 14px;background:var(--soft);border-radius:16px}
+  .rank-status{font-weight:800;color:var(--navy);font-size:13.5px;margin:0 0 12px}
+  .name-row{display:flex;gap:8px;margin-bottom:12px}
+  .name-row input{flex:1;min-width:0;border:2px solid var(--line);border-radius:12px;
+    padding:11px 12px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+  .name-row button{border:0;border-radius:12px;padding:11px 16px;font-weight:900;
+    background:var(--navy);color:#fff}
+  /* configurações */
+  .config-card{border:2px solid var(--line);border-radius:18px;padding:14px;
+    margin-bottom:14px;background:#fff}
+  .config-card h3{margin:0 0 9px;font-size:15.5px;color:var(--navy)}
+  .config-card p{margin:8px 0 0;font-size:12.5px;color:var(--muted);line-height:1.45}
+  .sound-row{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .sound-row button{border:2px solid var(--line);background:var(--soft);
+    color:var(--navy);border-radius:12px;font-weight:900;font-size:15px;
+    padding:10px 4px;min-height:46px}
+  .sound-row button.on{border-color:var(--navy);background:var(--yellow);color:#3a2a00}
+  .config-card input[type="text"]{width:100%;border:2px solid var(--line);
+    border-radius:12px;padding:11px 12px;font:inherit;font-size:16px;
+    background:#fff;color:var(--ink)}
+  /* tutorial da primeira corrida: setas + explicação */
+  #tutorialHint{position:absolute;left:50%;transform:translateX(-50%);
+    bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:rgba(15,39,71,.92);color:#fff;border-radius:16px;padding:11px 16px;
+    font-weight:900;font-size:14.5px;text-align:center;max-width:92vw;
+    box-shadow:0 8px 24px rgba(10,25,45,.45);display:none;pointer-events:none;z-index:7}
+  body.game.tutorial #tutorialHint{display:block;width:min(92vw,350px)}
+  body.solo-paused #tutorialHint,body.solo-paused .pad{display:none!important}
+  body.game:not(.tutorial) .pad{display:none}
+  .pad button{touch-action:none}
+  .shop-msg:empty,.rank-status:empty,.room-status:empty,
+  #finalInfo:empty,#specFinalInfo:empty{display:none}
   @media (prefers-reduced-motion:reduce){*{transition:none!important}#topMedal.pop{animation:none}}
 </style>
 </head>
-<body>
+<body data-screen="menu">
 <div class="wrap">
   <section class="stage" id="stage" aria-label="Avatar 3D">
     <div class="stage-top">
-      <span class="badge">Modelo 3D <b>de verdade</b></span>
+      <span class="badge">🧑 Seu <b>avatar</b></span>
       <nav class="views" aria-label="Vistas">
         <button type="button" data-view="0" class="on">Frente</button>
         <button type="button" data-view="0.7">3/4</button>
@@ -593,6 +866,7 @@
         <div class="hud-stats">
           <span class="hud-stat"><span id="hudDist">0</span><small>m</small></span>
           <span class="hud-stat"><span class="coinDot"></span><span id="hudCoins">0</span></span>
+          <span class="hud-stat" id="hudLives" role="img" aria-label="Vidas: 3 de 3"><span class="heart">❤️</span><span class="heart">❤️</span><span class="heart">❤️</span></span>
         </div>
         <div class="hud-btns">
           <button type="button" id="soundBtn" aria-label="Som ligado ou desligado">🔊</button>
@@ -620,6 +894,7 @@
       <div id="biomeBanner"></div>
       <div id="toast"></div>
       <div id="countdown" hidden>3</div>
+      <div id="tutorialHint">👆 Deslize o dedo para jogar:<br>◀ ▶ trocar de via &nbsp;·&nbsp; ⤒ pular &nbsp;·&nbsp; ⤓ deslizar</div>
       <div class="pad left">
         <button type="button" id="padLeft" aria-label="Mudar para a pista da esquerda">◀</button>
         <button type="button" id="padRight" aria-label="Mudar para a pista da direita">▶</button>
@@ -642,13 +917,21 @@
           </div>
           <button type="button" id="resumeBtn">▶ Continuar correndo</button>
           <button type="button" id="restartBtn">↺ Recomeçar a corrida</button>
-          <button type="button" id="quitBtn">← Voltar ao visual</button>
+          <button type="button" id="quitBtn">← Voltar ao menu</button>
+        </div>
+      </div>
+      <div id="deathCard" hidden>
+        <div class="death-box">
+          <h2>💀 Você morreu!</h2>
+          <p class="death-stats"><span id="deathDist">0 m</span> · 🪙 <span id="deathCoins">0</span></p>
+          <button type="button" id="reviveBtn">❤️ Reviver · 🪙 0</button>
+          <button type="button" id="deathQuitBtn">← Voltar ao menu</button>
         </div>
       </div>
       <div id="finalCard" hidden>
         <div class="final-box">
           <h2>🏁 Fim da corrida!</h2>
-          <p id="finalInfo">Quem chegou mais longe vence. Moedas desempatam.</p>
+          <p id="finalInfo"></p>
           <div class="podium" id="podium"></div>
           <ol id="finalList"></ol>
           <button type="button" id="againBtn">🏃 Correr de novo</button>
@@ -658,7 +941,8 @@
     </div>
     <div id="loading">Carregando o modelo 3D…</div>
     <div id="err" role="alert"></div>
-    <div class="pose-bar" aria-label="Posições do avatar">
+    <button type="button" id="emotesBtn" aria-expanded="false">😊 EMOTES</button>
+    <div class="pose-bar" id="poseBar" aria-label="Emotes do avatar" hidden>
       <button type="button" data-pose="aceno">👋 Aceno</button>
       <button type="button" data-pose="heroi">🦸 Herói</button>
       <button type="button" data-pose="comemoracao">🎉 Comemoração</button>
@@ -668,25 +952,40 @@
       <button type="button" id="spinBtn">Girar sozinho</button>
       <button type="button" id="zoomIn">+ Aproximar</button>
     </div>
+    <div id="menuUI" aria-label="Menu principal">
+      <div class="menu-top">
+        <button type="button" class="grow" data-go="missoes"><span class="ico">🎯</span>Missões</button>
+        <button type="button" class="grow" data-go="desafio"><span class="ico">📅</span>Desafio do dia</button>
+        <button type="button" data-go="ranking" aria-label="Ranking geral"><span class="ico">🏆</span>Ranking</button>
+        <button type="button" id="menuCoins" data-go="loja" aria-label="Suas moedas — abrir a loja"><span class="coin-ico"></span><span data-coins>0</span></button>
+        <button type="button" data-go="config" aria-label="Configurações"><span class="ico">⚙️</span></button>
+      </div>
+      <div class="menu-title">
+        <h1>CORRIDA<br>NA <span class="amarelo">TRILHA</span></h1>
+        <p>🏕️ Desbravadores Arqueiros de Davi</p>
+      </div>
+      <div class="menu-spacer"></div>
+      <p class="menu-best" id="menuBest" hidden></p>
+      <button type="button" id="runBtn">🏃 TOQUE PARA JOGAR</button>
+      <nav class="menu-bottom" aria-label="Menu do jogo">
+        <button type="button" data-go="sala"><span class="ico">👥</span>SALA</button>
+        <button type="button" data-go="avatar"><span class="ico">🧑</span>AVATAR</button>
+        <button type="button" data-go="telao"><span class="ico">📺</span>TELÃO</button>
+        <button type="button" data-go="loja"><span class="ico">🏪</span>LOJA</button>
+      </nav>
+    </div>
   </section>
 
   <main class="panel">
-    <button type="button" id="runBtn">🏃 Correr na trilha
-      <small>Quem corre é o avatar do jeitinho que você montou aqui</small>
-    </button>
-    <section class="sens-card" aria-label="Sensibilidade do toque">
-      <span class="sens-label">👆 Sensibilidade do toque</span>
-      <div class="sens-row" role="group" aria-label="Sensibilidade do toque">
-        <button type="button" data-sens="baixa" aria-pressed="false">Baixa</button>
-        <button type="button" data-sens="media" aria-pressed="true">Média</button>
-        <button type="button" data-sens="alta" aria-pressed="false">Alta</button>
-      </div>
-      <p class="sens-hint">Baixa pede um arrasto maior para trocar de via, pular ou deslizar; alta pede um arrasto menor. Vale correndo sozinho e na sala.</p>
-    </section>
+    <div class="screen-head">
+      <button type="button" class="back-btn" id="backBtn">← Voltar</button>
+      <h2 id="screenTitle">Avatar</h2>
+      <span class="coins-pill"><span class="coin-ico"></span><span data-coins>0</span></span>
+    </div>
+    <section class="screen-sec" id="sec-sala" aria-label="Corrida em sala">
     <section class="room-card" aria-label="Corrida em sala">
       <div id="roomHome">
         <h2>👥 Corrida em sala</h2>
-        <p>Dispute com a turma: um cria a sala, passa o código e todo mundo corre na mesma trilha. Até 50 corredores por sala. Para a turma entrar, precisa de internet.</p>
         <label for="playerName">Seu nome</label>
         <input id="playerName" type="text" maxlength="18" autocomplete="name" placeholder="Ex.: Elivelton">
         <label>Criar sala — você escolhe:</label>
@@ -694,7 +993,6 @@
           <button type="button" id="createRoomBtn">🏃 Vou correr</button>
           <button type="button" id="createSpecRoomBtn">📺 Vou só assistir</button>
         </div>
-        <p class="room-choice-note">Assistindo, você cria a sala, mostra o código no telão, aperta para começar e acompanha a disputa seguindo o líder — sem correr e sem ocupar vaga dos 50.</p>
         <button type="button" id="joinToggleBtn" class="room-wide">Entrar com código</button>
         <div id="joinForm" hidden>
           <label for="roomCodeInput">Código da sala</label>
@@ -702,20 +1000,10 @@
             autocomplete="off" placeholder="Ex.: 482193">
           <button type="button" id="joinRoomBtn">Entrar na sala</button>
         </div>
-        <button type="button" id="specToggleBtn">📺 Telão (espectador)</button>
-        <div id="specForm" hidden>
-          <p>Para mostrar a disputa numa TV ou telão: digite o código da sala e assista seguindo o líder, com a classificação ao vivo. O telão não corre, não entra na classificação e não ocupa vaga dos corredores (máximo de 2 telões por sala).</p>
-          <label for="specCodeInput">Código da sala</label>
-          <input id="specCodeInput" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6"
-            autocomplete="off" placeholder="Ex.: 482193">
-          <button type="button" id="joinSpecBtn" class="room-wide">📺 Assistir no telão</button>
-          <button type="button" id="testSpecBtn" class="room-wide">Testar o telão com corredores de teste</button>
-        </div>
         <p class="room-status" id="roomHomeStatus" aria-live="polite"></p>
       </div>
       <div id="roomWaiting" hidden>
         <h2 id="roomWaitingTitle">Sala de espera</h2>
-        <p>Mostre este código para a turma entrar:</p>
         <div class="room-code" id="roomCodeText">000000</div>
         <p class="room-status" id="roomStatus" aria-live="polite">Conectando…</p>
         <label>Tempo da corrida</label>
@@ -727,7 +1015,6 @@
         <p id="roomSpecCount" hidden>📺 1 telão assistindo</p>
         <label>Quem já entrou (<span id="roomCount">1</span> de 50 na sala)</label>
         <ul id="roomPlayers"></ul>
-        <div class="test-note" id="testNote" hidden>Estes são <b>corredores de teste</b>, só para você ver a posição e a classificação funcionando. Eles não são pessoas de verdade.</div>
         <button type="button" id="startRoomBtn">🏁 Começar a corrida</button>
         <button type="button" id="hostSpecToggleBtn" class="room-wide" hidden>📺 Virar espectador (telão)</button>
         <div class="room-secondary">
@@ -736,6 +1023,22 @@
         </div>
       </div>
     </section>
+    </section>
+    <section class="screen-sec" id="sec-telao" aria-label="Telão do espectador">
+      <section class="room-card">
+        <h2>📺 Telão (espectador)</h2>
+        <button type="button" id="specToggleBtn">📺 Assistir com o código da sala</button>
+        <div id="specForm">
+          <label for="specCodeInput">Código da sala</label>
+          <input id="specCodeInput" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6"
+            autocomplete="off" placeholder="Ex.: 482193">
+          <button type="button" id="joinSpecBtn" class="room-wide">📺 Assistir no telão</button>
+          <button type="button" id="testSpecBtn" class="room-wide">Testar o telão com corredores de teste</button>
+        </div>
+        <p class="room-status" id="telaoStatus" aria-live="polite"></p>
+      </section>
+    </section>
+    <section class="screen-sec" id="sec-avatar" aria-label="Personalizar o avatar">
     <div class="gender" role="group" aria-label="Menino ou menina">
       <button type="button" id="gBoy" class="on"><span class="dot"></span>Menino</button>
       <button type="button" id="gGirl"><span class="dot"></span>Menina</button>
@@ -753,11 +1056,54 @@
       <button type="button" id="resetBtn">Recomeçar</button>
     </div>
 
-    <div class="summary">
-      <h3>Visual escolhido</h3>
-      <p id="summaryText"></p>
-    </div>
-    <p class="note">Modelo 3D de verdade, esculpido por um artista (Quaternius, gratuito), montado por peças trocáveis. Os botões mostram a foto da própria peça; a cor você troca nas bolinhas. A boca, o lenço amarelo e os óculos foram desenhados por cima do modelo. É só estudo: nada foi mexido no app real.</p>
+    </section>
+    <section class="screen-sec" id="sec-loja" aria-label="Loja">
+      <div class="shop-tabs" role="group" aria-label="Abas da loja">
+        <button type="button" id="shopTabSkins" class="on">👕 SKINS</button>
+        <button type="button" id="shopTabUpgrades">⬆️ MELHORIAS</button>
+      </div>
+      <p class="shop-msg" id="shopMsg" aria-live="polite"></p>
+      <div id="shopSkins"></div>
+      <div id="shopUpgrades" hidden>
+        <p class="shop-note">⭐ <b>Melhorias valem na corrida sozinho</b></p>
+        <div id="upgradeList"></div>
+      </div>
+    </section>
+    <section class="screen-sec" id="sec-missoes" aria-label="Missões">
+      <div id="missionList"></div>
+    </section>
+    <section class="screen-sec" id="sec-desafio" aria-label="Desafio do dia">
+      <div id="dailyBox"></div>
+    </section>
+    <section class="screen-sec" id="sec-ranking" aria-label="Ranking geral">
+      <p class="rank-status" id="rankStatus" aria-live="polite"></p>
+      <div class="name-row" id="rankNameRow" hidden>
+        <input id="rankName" type="text" maxlength="18" autocomplete="name" placeholder="Seu nome no ranking">
+        <button type="button" id="rankNameBtn">Salvar</button>
+      </div>
+      <div id="rankBody"></div>
+    </section>
+    <section class="screen-sec" id="sec-config" aria-label="Configurações">
+      <div class="config-card">
+        <h3>👤 Seu nome</h3>
+        <input id="configName" type="text" maxlength="18" autocomplete="name" placeholder="Ex.: Elivelton">
+      </div>
+    <section class="config-card" aria-label="Sensibilidade do toque">
+      <span class="sens-label">👆 Sensibilidade do toque</span>
+      <div class="sens-row" role="group" aria-label="Sensibilidade do toque">
+        <button type="button" data-sens="baixa" aria-pressed="false">Baixa</button>
+        <button type="button" data-sens="media" aria-pressed="true">Média</button>
+        <button type="button" data-sens="alta" aria-pressed="false">Alta</button>
+      </div>
+    </section>
+      <div class="config-card">
+        <h3>🔊 Som do jogo</h3>
+        <div class="sound-row" role="group" aria-label="Som ligado ou desligado">
+          <button type="button" id="soundOnBtn">🔊 Ligado</button>
+          <button type="button" id="soundOffBtn">🔇 Desligado</button>
+        </div>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -774,7 +1120,6 @@
       <p id="specWaitStatus" aria-live="polite">Conectando…</p>
       <ul id="specWaitList"></ul>
       <div id="specHostControls" hidden>
-        <p class="spec-host-note">Você criou a sala e vai só assistir. Escolha o tempo e aperte para começar quando a turma estiver pronta.</p>
         <div class="spec-duration" id="specDurationRow" role="group" aria-label="Tempo da corrida">
           <button type="button" data-spec-duration="60">1 min</button>
           <button type="button" data-spec-duration="120">2 min</button>
@@ -816,7 +1161,7 @@
   <section id="specFinal" hidden>
     <div class="spec-final-inner">
       <h2>🏁 Fim da corrida!</h2>
-      <p id="specFinalInfo">Quem chegou mais longe vence. Moedas desempatam. Empate total divide a posição.</p>
+      <p id="specFinalInfo"></p>
       <div class="podium" id="specPodium"></div>
       <ol id="specFinalList"></ol>
       <div class="spec-actions">
@@ -933,7 +1278,7 @@ var CATALOG={
 
 var DEFAULTS={
   genero:'menino', pele:'#d99e63', cabeloCor:'#3b2314',
-  cimaCor:'#2e7d4f', baixoCor:'#2b4c7e', peCor:'#c93b3b', mochilaCor:'#2e7d4f',
+  cimaCor:'#2e7d4f', baixoCor:'#2b4c7e', peCor:'#f2f0eb', mochilaCor:'#2e7d4f',
   boca:'sorriso', lenco:true, oculos:'sem', oculosCor:'#26303a',
   menino:{cabelo:'cab_ondulado',cima:'cima_camiseta',baixo:'baixo_calca',pe:'pe_tenis2',mochila:false},
   menina:{cabelo:'cab_longo',cima:'cima_blusa',baixo:'baixo_calca',pe:'pe_tenis',mochila:false}
@@ -2046,6 +2391,9 @@ function showGender(){
     var box=new THREE.Box3().setFromObject(entry.root);
     var h=box.max.y-box.min.y;
     if(h>0.5&&h<4){camH=h*0.58;camDist=h*2.18;placeCam();}
+    if(document.body.getAttribute('data-screen')==='menu'){
+      angle=0.35;targetAngle=0.35;camDist=5.7;placeCam();
+    }
     applyLook();
     renderMenu();
     if(!entry.thumbs&&mode!=='game'){
@@ -2063,7 +2411,7 @@ function currentThumbs(){
 }
 
 /* options: [valor, nome, desenhoSvg?, idDaFoto?] */
-function thumbGroup(title,get,set,options,gridClass){
+function thumbGroup(title,get,set,options,gridClass,lockFn){
   var g=document.createElement('div');g.className='group';
   var h=document.createElement('h3');h.textContent=title;g.appendChild(h);
   var box=document.createElement('div');box.className='thumbGrid'+(gridClass?' '+gridClass:'');
@@ -2073,6 +2421,8 @@ function thumbGroup(title,get,set,options,gridClass){
     b.className='thumb'+(gridClass==='two'?' wide':'')+(get()===o[0]?' on':'');
     b.title=o[1];b.setAttribute('aria-label',title+': '+o[1]);
     b.setAttribute('aria-pressed',get()===o[0]?'true':'false');
+    var lockPrice=lockFn?lockFn(o[0]):0;
+    if(lockPrice)b.className+=' locked';
     var photoId=o[3]||o[0];
     if(o[2]){b.innerHTML=o[2];}
     else if(thumbs[photoId]){
@@ -2083,31 +2433,41 @@ function thumbGroup(title,get,set,options,gridClass){
       var sp=document.createElement('span');sp.className='fallback';sp.textContent=o[1];
       b.appendChild(sp);
     }
-    b.addEventListener('click',function(){set(o[0]);refresh();});
+    if(lockPrice){
+      var lock=document.createElement('span');lock.className='lock';
+      lock.textContent='🔒 '+lockPrice;b.appendChild(lock);
+    }
+    b.addEventListener('click',function(){
+      if(lockPrice){goShopFor(o[1],lockPrice);return;}
+      set(o[0]);refresh();
+    });
     box.appendChild(b);
   });
   g.appendChild(box);
-  var hint=document.createElement('p');hint.className='hint';
-  hint.textContent='Escolhido: '+nameOf(options.map(function(o){return [o[0],o[1]];}),get());
-  g.appendChild(hint);
   return g;
 }
-function swGroup(title,key,options){
+function swGroup(title,key,options,lockFn){
   var g=document.createElement('div');g.className='group';
   var h=document.createElement('h3');h.textContent=title;g.appendChild(h);
   var box=document.createElement('div');box.className='swatches';
   options.forEach(function(o){
     var b=document.createElement('button');b.type='button';
     b.className='sw'+(S[key]===o[0]?' on':'');
-    b.style.background=o[0];b.title=o[1];b.setAttribute('aria-label',title+': '+o[1]);
+    var lockPrice=lockFn?lockFn(o[0]):0;
+    b.style.background=o[0];b.title=o[1]+(lockPrice?' (loja: '+lockPrice+' moedas)':'');
+    b.setAttribute('aria-label',title+': '+o[1]);
     b.setAttribute('aria-pressed',S[key]===o[0]?'true':'false');
-    b.addEventListener('click',function(){S[key]=o[0];refresh();});
+    if(lockPrice){
+      var lock=document.createElement('span');lock.className='lock';
+      lock.textContent='🔒';b.appendChild(lock);
+    }
+    b.addEventListener('click',function(){
+      if(lockPrice){goShopFor(title+': '+o[1],lockPrice);return;}
+      S[key]=o[0];refresh();
+    });
     box.appendChild(b);
   });
   g.appendChild(box);
-  var hint=document.createElement('p');hint.className='hint';
-  hint.textContent='Escolhido: '+nameOf(options,S[key]);
-  g.appendChild(hint);
   return g;
 }
 function slotGroup(title,slot,gridClass){
@@ -2115,7 +2475,8 @@ function slotGroup(title,slot,gridClass){
   return thumbGroup(title,
     function(){return S[S.genero][slot];},
     function(v){S[S.genero][slot]=v;},
-    cat[slot].map(function(p){return [p[0],p[1]];}),gridClass);
+    cat[slot].map(function(p){return [p[0],p[1]];}),gridClass,
+    slot==='cabelo'?null:lockPiece(slot));
 }
 
 function renderMenu(){
@@ -2131,15 +2492,16 @@ function renderMenu(){
     groupsEl.appendChild(thumbGroup('Óculos',
       function(){return S.oculos;},
       function(v){S.oculos=v;},
-      OCULOS.map(function(o){return [o[0],o[1],null,'oculos_'+o[0]];}),'four'));
-    if(S.oculos==='grau')groupsEl.appendChild(swGroup('Cor dos óculos de grau','oculosCor',GLASSES_COLORS));
+      OCULOS.map(function(o){return [o[0],o[1],null,'oculos_'+o[0]];}),'four',
+      lockGlasses));
+    if(S.oculos==='grau')groupsEl.appendChild(swGroup('Cor dos óculos de grau','oculosCor',GLASSES_COLORS,lockColor('oculosCor')));
   }else{
     groupsEl.appendChild(slotGroup('Parte de cima','cima'));
-    groupsEl.appendChild(swGroup('Cor de cima','cimaCor',CLOTH));
+    groupsEl.appendChild(swGroup('Cor de cima','cimaCor',CLOTH,lockColor('cimaCor')));
     groupsEl.appendChild(slotGroup('Parte de baixo','baixo'));
-    groupsEl.appendChild(swGroup('Cor de baixo','baixoCor',CLOTH));
+    groupsEl.appendChild(swGroup('Cor de baixo','baixoCor',CLOTH,lockColor('baixoCor')));
     groupsEl.appendChild(slotGroup('Calçado','pe'));
-    groupsEl.appendChild(swGroup('Cor do calçado','peCor',CLOTH));
+    groupsEl.appendChild(swGroup('Cor do calçado','peCor',CLOTH,lockColor('peCor')));
     groupsEl.appendChild(thumbGroup('Lenço de desbravador',
       function(){return S.lenco;},
       function(v){S.lenco=v;},
@@ -2149,12 +2511,14 @@ function renderMenu(){
       groupsEl.appendChild(thumbGroup('Mochila nas costas',
         function(){return S[S.genero].mochila;},
         function(v){S[S.genero].mochila=v;},
-        [[false,'Sem mochila',null,'mochila_sem'],[true,'Com mochila',null,'mochila_com']],'two'));
-      if(S[S.genero].mochila)groupsEl.appendChild(swGroup('Cor da mochila','mochilaCor',CLOTH));
+        [[false,'Sem mochila',null,'mochila_sem'],[true,'Com mochila',null,'mochila_com']],'two',
+        lockBackpack));
+      if(S[S.genero].mochila)groupsEl.appendChild(swGroup('Cor da mochila','mochilaCor',CLOTH,lockColor('mochilaCor')));
     }
   }
 }
 
+var lookSummaryText='';
 function summary(){
   var girl=S.genero==='menina';
   var cat=CATALOG[S.genero],sel=S[S.genero];
@@ -2164,7 +2528,7 @@ function summary(){
   if(S.oculos==='grau')extras.push('óculos de grau '+nameOf(GLASSES_COLORS,S.oculosCor).toLowerCase());
   else if(S.oculos!=='sem')extras.push(nameOf(OCULOS,S.oculos).toLowerCase());
   if(sel.mochila)extras.push('mochila '+nameOf(CLOTH,S.mochilaCor).toLowerCase());
-  document.getElementById('summaryText').textContent=
+  lookSummaryText=
     (girl?'Menina':'Menino')+', pele '+nameOf(SKINS,S.pele).toLowerCase()+
     ', cabelo '+partName('cabelo')+' '+nameOf(HAIR_COLORS,S.cabeloCor).toLowerCase()+
     ', boca de '+nameOf(BOCAS,S.boca).toLowerCase()+
@@ -2178,6 +2542,7 @@ function refresh(){
   document.getElementById('gBoy').className=S.genero==='menino'?'on':'';
   document.getElementById('gGirl').className=S.genero==='menina'?'on':'';
   applyLook();renderMenu();summary();
+  if(typeof saveLook==='function'&&SAVE)saveLook();
 }
 
 document.getElementById('gBoy').addEventListener('click',function(){
@@ -2197,15 +2562,22 @@ document.querySelectorAll('.tabs button').forEach(function(b){
 });
 function pick(list){return list[Math.floor(Math.random()*list.length)][0];}
 document.getElementById('randomBtn').addEventListener('click',function(){
-  var cat=CATALOG[S.genero],sel=S[S.genero];
+  var cat=CATALOG[S.genero],sel=S[S.genero],g=S.genero;
   S.pele=pick(SKINS);S.cabeloCor=pick(HAIR_COLORS.slice(0,8));
-  sel.cabelo=pick(cat.cabelo);sel.cima=pick(cat.cima);sel.baixo=pick(cat.baixo);sel.pe=pick(cat.pe);
-  S.cimaCor=pick(CLOTH);S.baixoCor=pick(CLOTH);S.peCor=pick(CLOTH);S.mochilaCor=pick(CLOTH);
+  sel.cabelo=pick(cat.cabelo);
+  sel.cima=pick(ownedOrFree(cat.cima,function(p){return isOwnedPiece(g,'cima',p[0]);}));
+  sel.baixo=pick(ownedOrFree(cat.baixo,function(p){return isOwnedPiece(g,'baixo',p[0]);}));
+  sel.pe=pick(ownedOrFree(cat.pe,function(p){return isOwnedPiece(g,'pe',p[0]);}));
+  S.cimaCor=pick(ownedOrFree(CLOTH,function(c){return isOwnedColor('cimaCor',c[0]);}));
+  S.baixoCor=pick(ownedOrFree(CLOTH,function(c){return isOwnedColor('baixoCor',c[0]);}));
+  S.peCor=pick(ownedOrFree(CLOTH,function(c){return isOwnedColor('peCor',c[0]);}));
+  S.mochilaCor=pick(ownedOrFree(CLOTH,function(c){return isOwnedColor('mochilaCor',c[0]);}));
   S.boca=pick(BOCAS);
   S.lenco=Math.random()<0.6;
-  S.oculos=Math.random()<0.45?pick(OCULOS.slice(1)):'sem';
-  S.oculosCor=pick(GLASSES_COLORS);
-  sel.mochila=Math.random()<0.4;
+  var glasses=ownedOrFree(OCULOS,function(o){return isOwnedGlasses(o[0]);});
+  S.oculos=glasses.length>1&&Math.random()<0.45?pick(glasses.slice(1)):'sem';
+  S.oculosCor=pick(ownedOrFree(GLASSES_COLORS,function(c){return isOwnedColor('oculosCor',c[0]);}));
+  sel.mochila=ownsBackpack()&&Math.random()<0.4;
   refresh();
 });
 document.getElementById('resetBtn').addEventListener('click',function(){
@@ -2640,6 +3012,45 @@ function seededRng(seed){
 }
 function srand(rng,a,b){return a+rng()*(b-a);}
 function spick(rng,list){return list[Math.floor(rng()*list.length)];}
+/* ---------- dificuldade crescente com a distância ----------
+   Quanto mais longe, mais difícil — no sozinho e na sala. A conta
+   nasce só da distância da trilha (0 até 150 m, cheia por volta de
+   3.000 m), então na sala o trecho difícil é o mesmo para todo
+   mundo que chegar lá: mesma semente, mesma trilha, mesmos
+   obstáculos e perigos nas mesmas distâncias. A velocidade-base da
+   sala continua crescendo pelo tempo, igual para todos no mesmo
+   instante; a do solo, pela distância. Nada aqui facilita: a
+   velocidade passa do teto antigo e continua subindo devagar, as
+   fileiras e os perigos vêm mais seguidos e os animais e a bola
+   vêm mais rápidos — sempre com uma via de escape possível. */
+function difficultyAt(dist){
+  if(!(dist>150))return 0;
+  return Math.min(1,(dist-150)/2850);
+}
+function soloBaseSpeed(dist){
+  var d=Math.max(0,dist||0);
+  if(d<=692)return 9.5+d*0.013;
+  /* depois dos 18,5 antigos continua subindo, sem teto fácil */
+  return 18.5+3.5*(1-Math.exp(-(d-692)/1800));
+}
+function roomBaseSpeed(elapsed){
+  var t=Math.max(0,elapsed||0);
+  if(t<=60)return 9.5+t*0.15;
+  return 18.5+3.0*(1-Math.exp(-(t-60)/90));
+}
+/* velocidade própria do perigo no ponto do encontro: boi, bola e
+   pássaro vêm até ~55% mais rápidos no trecho bem longe. Nasce da
+   distância do encontro na trilha, igual para toda a sala. */
+function dangerOwnSpeed(type,encounterDist){
+  var base=(typeof DANGER_DEFS!=='undefined'&&DANGER_DEFS[type])?
+    DANGER_DEFS[type].own:0;
+  if(!base)return 0;
+  return base*(1+0.55*difficultyAt(encounterDist));
+}
+/* tatu atravessando: a mira lateral também acelera com a distância */
+function tatuCrossSpeed(encounterDist){
+  return 4.2+2.0*difficultyAt(encounterDist);
+}
 
 /* trechos da trilha reciclados: 8 pedaços de 12 m que voltam para o
    fundo quando passam pelo jogador */
@@ -3382,6 +3793,10 @@ var G={
   laneAnimSm:0,lastPoseAt:null,wasAir:false,jumpT:9,landT:0,
   prevSlideBlend:0,slideExitSm:0,slideEntrySm:0,lateralVel:0,
   speedMul:1,nextRowAt:0,rowCount:0,countT:0,lastCount:9,
+  /* vidas só da corrida sozinho: 3 batidas = morte; reviver do
+     mesmo ponto custa todas as moedas da partida. Na sala não
+     há morte. */
+  lives:3,revives:0,dead:false,guardT:0,
   biomeIdx:-1,bannerT:0,toastT:0,time:0,sound:true,
   /* itens de ajuda: tempos restantes (podem coexistir) */
   magnetT:0,gasT:0,gasBlend:0,shield:false,shieldPop:0,
@@ -3420,6 +3835,8 @@ var toastEl=document.getElementById('toast');
 var countdownEl=document.getElementById('countdown');
 var stumbleFlash=document.getElementById('stumbleFlash');
 var pauseCard=document.getElementById('pauseCard');
+var deathCard=document.getElementById('deathCard');
+var hudLives=document.getElementById('hudLives');
 
 var audioCtx=null;
 function beep(freq,dur,type,vol,when){
@@ -3472,7 +3889,7 @@ function fxRemaining(type){
   if(type==='boots')return G.bootsT;
   if(type==='double')return G.doubleT;
   if(type==='wing')return G.flyT;
-  return G.shield?1:0;
+  return G.shield?(G.shieldCharges||1):0;
 }
 function updateFxHud(){
   ITEM_ORDER.forEach(function(type){
@@ -3481,9 +3898,10 @@ function updateFxHud(){
       fx.box.className='fx on';
       if(type==='shield'){
         fx.fill.style.transform='scaleX(1)';
-        fx.sec.textContent='1 uso';
+        fx.sec.textContent=left+(left===1?' uso':' usos');
       }else{
-        fx.fill.style.transform='scaleX('+Math.max(0,Math.min(1,left/ITEM_DEFS[type].dur))+')';
+        var total=(G.fxDur&&G.fxDur[type])||ITEM_DEFS[type].dur;
+        fx.fill.style.transform='scaleX('+Math.max(0,Math.min(1,left/total))+')';
         fx.sec.textContent=left.toFixed(1).replace('.',',')+'s';
       }
     }else{
@@ -3526,7 +3944,7 @@ function coinLine(lane,z,count,y){
 }
 function collectCoin(c){
   c.userData.active=false;c.userData.magnet=false;c.visible=false;
-  G.coinCount+=G.doubleT>0?2:1;
+  G.coinCount+=coinGain();
   hudCoins.textContent=String(G.coinCount);
   sndCoin();
 }
@@ -3575,9 +3993,15 @@ function ensureDangerPlan(plan,until){
     if(lastPlan&&lastPlan.at>=until)break;
     if(!plan.dangerQueue.length)plan.dangerQueue=shuffledDangers(plan);
     var type=plan.dangerQueue.shift();
+    /* perigo mais seguido quanto mais longe: de 55–85 m no começo
+       para 40–60 m no trecho bem longe, pela distância da trilha
+       (igual para toda a sala). Perto do encontro as fileiras só
+       têm moedas, então sempre sobra a saída. */
+    var diff=lastPlan?difficultyAt(lastPlan.at):0;
     plan.dangerPlan.push({
       type:type,
-      at:lastPlan?lastPlan.at+srand(plan.dangerRng,55,85):srand(plan.dangerRng,90,110),
+      at:lastPlan?lastPlan.at+srand(plan.dangerRng,55-15*diff,85-25*diff)
+                 :srand(plan.dangerRng,90,110),
       lane:spick(plan.dangerRng,[-1,0,1]),
       dir:plan.dangerRng()<0.5?-1:1
     });
@@ -3637,7 +4061,7 @@ function planRow(plan,rowDist){
        sozinho já é o desafio daquele trecho */
     ensureDangerPlan(plan,rowDist+24);
     var nearDanger=plan.dangerPlan.some(function(d){
-      return Math.abs(rowDist-d.at)<8;
+      return Math.abs(rowDist-d.at)<8-1.5*difficultyAt(rowDist);
     });
     if(nearDanger){
       addCoinLine(spick(plan.trackRng,[-1,0,1]),rowDist,5);
@@ -3646,9 +4070,15 @@ function planRow(plan,rowDist){
       var lanes=[-1,0,1];
       /* começo mais leve, para pegar o ritmo (pela distância da
          fileira, não pela do jogador, para a trilha ser igual em
-         toda a sala) */
+         toda a sala). Quanto mais longe, mais sequência de ações
+         seguidas e duas pistas bloqueadas, e menos fileira leve —
+         sempre com uma via livre ou um movimento que resolve. */
       var early=rowDist<150;
-      if(!early&&rowDist>240&&roll<0.16){
+      var diff=difficultyAt(rowDist);
+      var seqP=rowDist>240?0.16+0.24*diff:0;
+      var coinP=early?0.25:(rowDist>240?0:0.12);
+      var singleP=early?0.45:(rowDist>240?0.34-0.20*diff:0.38);
+      if(roll<seqP){
         /* sequência exigindo ações seguidas: pula e já troca de via,
            desliza e já pula, ou troca de via duas vezes. Sempre
            sobra uma saída — o desafio é o tempo de reação. */
@@ -3671,12 +4101,12 @@ function planRow(plan,rowDist){
           addCoinLine(third,at2-3,4);
         }
         extraGap=9.5; /* a próxima fileira só depois da sequência */
-      }else if(roll<(early?0.25:0.12)){
+      }else if(roll<seqP+coinP){
         /* só moedas, às vezes trocando de pista */
         var lane=spick(plan.trackRng,lanes);
         addCoinLine(lane,rowDist,6);
         if(plan.trackRng()<0.5)addCoinLine(lane===1?0:lane+1,rowDist+11,4);
-      }else if(roll<(early?0.7:0.5)){
+      }else if(roll<seqP+coinP+singleP){
         var l1=spick(plan.trackRng,lanes);
         var t1=spick(plan.trackRng,OBS_TYPES);
         addObs(t1,l1,rowDist);
@@ -3701,7 +4131,7 @@ function planRow(plan,rowDist){
   ensureDangerPlan(plan,rowDist+24);
   obstacles=obstacles.filter(function(o){
     return !plan.dangerPlan.some(function(d){
-      return Math.abs(o.at-d.at)<8.5;
+      return Math.abs(o.at-d.at)<8.5-1.5*difficultyAt(rowDist);
     });
   });
   return {at:rowDist,obstacles:obstacles,coins:coins,extraGap:extraGap};
@@ -3720,10 +4150,14 @@ function ensureTrackPlan(plan,until){
     plan.rows.push(row);
     row.obstacles.forEach(function(o){plan.obstacles.push(o);});
     row.coins.forEach(function(c){plan.coins.push(c);});
+    /* fileira mais seguida quanto mais longe, com um piso que
+       acompanha a velocidade daquele trecho: o tempo de reação
+       entre uma fileira e outra nunca some, sempre dá para
+       trocar de via, pular ou deslizar — difícil, não impossível */
     var gap=rowDist<150?srand(plan.trackRng,13,16.5)
-      :srand(plan.trackRng,10.5,14.5)
-        -Math.min(2.2,Math.max(0,rowDist-82)*0.0025);
-    plan.nextRowAt+=Math.max(8.8,gap)+row.extraGap;
+      :srand(plan.trackRng,10.5,14.5)-2.6*difficultyAt(rowDist);
+    var gapFloor=Math.max(8.8,soloBaseSpeed(rowDist)*0.46);
+    plan.nextRowAt+=Math.max(gapFloor,gap)+row.extraGap;
     generated=true;
   }
   if(generated)plan.coins.sort(function(a,b){return a.at-b.at;});
@@ -3750,9 +4184,12 @@ function spawnRowsAhead(){
    fundo da trilha, e chega antes do ponto onde nasceu. Perto do
    encontro não nasce fileira de obstáculos, para nunca ficar
    impossível de desviar. */
-function dangerLead(type){
-  /* quanto o avatar anda até o encontro, nascendo o perigo a 80 m */
-  return 80*12/(12+DANGER_DEFS[type].own);
+function dangerLead(type,encounterDist){
+  /* quanto o avatar anda até o encontro, nascendo o perigo a 80 m.
+     Perigo mais rápido no trecho longe nasce mais perto do ponto
+     do encontro — o gatilho nasce da distância da trilha, igual
+     para todo mundo na sala. */
+  return 80*12/(12+dangerOwnSpeed(type,encounterDist));
 }
 function spawnDanger(type,encounterDist,opts){
   opts=opts||{};
@@ -3765,18 +4202,22 @@ function spawnDanger(type,encounterDist,opts){
   if(!d)return null;
   var lane=opts.lane!=null?opts.lane:0;
   var z0=opts.z;
+  /* velocidade própria deste perigo, fixada no nascimento pela
+     distância do encontro: não muda no meio da vinda */
+  var ownSpeed=dangerOwnSpeed(type,encounterDist);
   if(z0==null){
     /* normalmente nasce a 80 m; se o telão entrou no meio ou trocou
        de líder e já passou do ponto de nascimento, ele nasce onde
        deveria estar agora em relação ao encontro, não longe de novo */
-    var travel=G.distance-(encounterDist-dangerLead(type));
+    var travel=G.distance-(encounterDist-dangerLead(type,encounterDist));
     var sp0=Math.max(8,G.speed||12);
-    z0=-80+Math.max(0,travel)*(1+DANGER_DEFS[type].own/sp0);
+    z0=-80+Math.max(0,travel)*(1+ownSpeed/sp0);
     if(z0>11)return null;
   }
   d.userData.active=true;d.userData.hit=false;
   d.userData.lane=lane;d.userData.dustT=0;
   d.userData.encounter=encounterDist;
+  d.userData.ownSpeed=ownSpeed;
   d.rotation.set(0,0,0);
   if(type==='tatu'){
     d.userData.dir=opts.dir!=null?opts.dir:1;
@@ -3793,7 +4234,7 @@ function spawnDanger(type,encounterDist,opts){
          encontro: quem voa catando as moedas encontra o pássaro de
          frente no meio da fileira, não depois que ela acabou */
       var sp=G.speed>4?G.speed:12;
-      var travel=-z0*sp/(sp+DANGER_DEFS.passaro.own);
+      var travel=-z0*sp/(sp+ownSpeed);
       coinLine(lane,-(travel-4.3),6,3.2);
     }
   }else{
@@ -3803,7 +4244,8 @@ function spawnDanger(type,encounterDist,opts){
   G.dangerZones.push(encounterDist);
   /* limpa obstáculos que já nasceram perto do encontro */
   obstacles.forEach(function(o){
-    if(o.userData.active&&Math.abs((G.distance-o.position.z)-encounterDist)<8.5){
+    if(o.userData.active&&Math.abs((G.distance-o.position.z)-encounterDist)<
+       8.5-1.5*difficultyAt(encounterDist)){
       o.userData.active=false;o.visible=false;
     }
   });
@@ -3815,7 +4257,7 @@ function scheduleDangers(){
   var guard=0;
   while(guard++<4&&G.dangerPlanIdx<G.plan.dangerPlan.length){
     var plan=G.plan.dangerPlan[G.dangerPlanIdx];
-    if(G.distance+dangerLead(plan.type)<plan.at)break;
+    if(G.distance+dangerLead(plan.type,plan.at)<plan.at)break;
     spawnDanger(plan.type,plan.at,{lane:plan.lane,dir:plan.dir});
     G.dangerPlanIdx++;
   }
@@ -3825,7 +4267,8 @@ function updateDangers(dt,move,speed,ownDt){
   dangers.forEach(function(d){
     if(!d.userData.active)return;
     var type=d.userData.type;
-    var own=DANGER_DEFS[type].own;
+    var own=d.userData.ownSpeed!=null?d.userData.ownSpeed
+      :dangerOwnSpeed(type,d.userData.encounter);
     d.position.z+=move+own*(ownDt==null?dt:ownDt);
     if(d.position.z>11){d.userData.active=false;d.visible=false;return;}
     var parts=d.userData.parts||{};
@@ -3845,7 +4288,8 @@ function updateDangers(dt,move,speed,ownDt){
       if(d.userData.crossing&&d.position.z<2){
         var tMeet=Math.max(0.25,-d.position.z/Math.max(4,speed));
         var wantVx=(d.userData.targetX-d.position.x)/tMeet;
-        wantVx=Math.max(-4.2,Math.min(4.2,wantVx));
+        var crossCap=tatuCrossSpeed(d.userData.encounter);
+        wantVx=Math.max(-crossCap,Math.min(crossCap,wantVx));
         d.position.x+=wantVx*dt;
         d.userData.trot=9+Math.abs(wantVx)*4.5;
       }else if(d.userData.crossing){
@@ -3864,12 +4308,13 @@ function updateDangers(dt,move,speed,ownDt){
           rand(0.35,0.55),0.55,0.4);
       }
     }else if(type==='boi'){
-      parts.body.position.y=Math.abs(Math.sin(ph*10.5+d.userData.phase))*0.09;
-      parts.body.rotation.x=Math.sin(ph*10.5+d.userData.phase)*0.045;
-      parts.head.rotation.x=0.16+Math.sin(ph*10.5+d.userData.phase)*0.09;
+      var gallop=10.5*(own/13); /* galope acompanha a vinda mais rápida */
+      parts.body.position.y=Math.abs(Math.sin(ph*gallop+d.userData.phase))*0.09;
+      parts.body.rotation.x=Math.sin(ph*gallop+d.userData.phase)*0.045;
+      parts.head.rotation.x=0.16+Math.sin(ph*gallop+d.userData.phase)*0.09;
       parts.tail.rotation.z=Math.sin(ph*7+d.userData.phase)*0.55;
       parts.legs.forEach(function(leg,i){
-        leg.rotation.x=Math.sin(ph*10.5+d.userData.phase+(i<2?0:Math.PI)+(i%2)*0.5)*0.85;
+        leg.rotation.x=Math.sin(ph*gallop+d.userData.phase+(i<2?0:Math.PI)+(i%2)*0.5)*0.85;
       });
       if(dustT<=0&&G.state==='running'){
         dustT=0.045;
@@ -3901,7 +4346,9 @@ function updateDangers(dt,move,speed,ownDt){
     d.userData.dustT=dustT;
     /* batida: tropeça igual aos obstáculos (escudo protege, voo
        escapa dos de chão; o pássaro só pega quem está lá em cima) */
-    if(G.state!=='running'||G.spectator||d.userData.hit||(G.invuln>0&&type!=='passaro'))return;
+    /* proteção breve ao reviver vale para tudo, até o pássaro */
+    if(G.state!=='running'||G.spectator||d.userData.hit||
+       (G.invuln>0&&(type!=='passaro'||G.guardT>0)))return;
     var dx=Math.abs(G.playerX-d.position.x);
     var hit=false;
     if(type==='tatu'){
@@ -3942,13 +4389,19 @@ function spawnItem(plan){
 }
 function pickupItem(type){
   var def=ITEM_DEFS[type];
-  if(type==='magnet')G.magnetT=def.dur;
-  else if(type==='gas')G.gasT=def.dur;
-  else if(type==='shield')G.shield=true;
-  else if(type==='boots')G.bootsT=def.dur;
-  else if(type==='double')G.doubleT=def.dur;
+  var dur=itemDur(type); /* melhoria só vale no solo; na sala, padrão */
+  if(!G.fxDur)G.fxDur={};
+  G.fxDur[type]=dur;
+  if(type==='magnet')G.magnetT=dur;
+  else if(type==='gas')G.gasT=dur;
+  else if(type==='shield'){
+    G.shieldCharges=shieldChargesForLevel();
+    G.shield=true;
+  }
+  else if(type==='boots')G.bootsT=dur;
+  else if(type==='double')G.doubleT=dur;
   else if(type==='wing'){
-    G.flyT=def.dur;
+    G.flyT=dur;
     G.sliding=0;
     G.landFromY=FLY_Y;
     G.landDur=LAND_DUR;
@@ -3975,6 +4428,7 @@ function pickupItem(type){
     }
   }
   showToast(def.toast,2.4);
+  noteItemPickup();
   sndItem(type);publishProgressSoon();
   updateFxHud();
 }
@@ -3990,9 +4444,24 @@ function hidePauseCard(){
   pauseCard.hidden=true;
   document.body.classList.remove('solo-paused');
 }
+/* cartão de morte é só do solo: some em toda transição de modo,
+   igual ao de pausa, para nunca vazar para a sala ou o telão */
+function hideDeathCard(){
+  if(deathCard)deathCard.hidden=true;
+}
+function paintLives(popIndex){
+  if(!hudLives)return;
+  var hearts=hudLives.querySelectorAll('.heart');
+  hearts.forEach(function(h,i){
+    h.className='heart'+(i<G.lives?'':' off')+
+      (i===popIndex?' pop':'');
+  });
+  hudLives.setAttribute('aria-label','Vidas: '+G.lives+' de 3');
+}
 function clearPauseState(){
   hidePauseCard();
-  if(G.state==='paused')G.state='idle';
+  hideDeathCard();
+  if(G.state==='paused'||G.state==='dead'){G.state='idle';G.dead=false;}
   G.stateBeforePause=null;
   var b=document.getElementById('pauseBtn');
   if(b)b.textContent='⏸ Pausar';
@@ -4005,10 +4474,11 @@ function resetRace(seed){
   G.laneFromX=0;G.laneToX=0;G.laneT=0;G.laneDur=0;
   G.laneLockUntil=0;G.lanePending=0;
   G.sliding=0;G.slideBlend=0;G.runPhase=0;G.stumble=0;G.invuln=0;G.shake=0;
+  G.lives=3;G.revives=0;G.dead=false;G.guardT=0;hideDeathCard();paintLives();
   G.laneAnimSm=0;G.lastPoseAt=null;G.wasAir=false;G.jumpT=9;G.landT=0;
   G.prevSlideBlend=0;G.slideExitSm=0;G.slideEntrySm=0;G.lateralVel=0;
   G.speedMul=1;G.biomeIdx=-1;G.time=0;
-  G.magnetT=0;G.gasT=0;G.gasBlend=0;G.shield=false;G.shieldPop=0;
+  G.magnetT=0;G.gasT=0;G.gasBlend=0;G.shield=false;G.shieldCharges=0;G.fxDur={};G.shieldPop=0;
   G.bootsT=0;G.doubleT=0;G.flyT=0;G.flyBlend=0;G.wasFlying=false;G.landFromY=0;
   G.itemIdx=0;G.itemPlanIdx=0;
   G.dangerPlanIdx=0;G.dangerZones=[];
@@ -4031,11 +4501,13 @@ function resetRace(seed){
 }
 function startCountdown(opts){
   clearPauseState();
+  creditRun(true); /* fecha a corrida anterior, se houver */
   opts=opts||{};
   /* sala ou sozinho se decide ANTES de montar a trilha: o plano de
      itens (mais cedo na sala) já nasce certo desde o primeiro item */
   G.roomRace=!!opts.room;
   resetRace(opts.seed);
+  beginRunTrack(G.roomRace);
   G.raceDuration=opts.duration||0;
   G.raceStartAt=opts.startAt||0;
   G.raceEndAt=G.raceStartAt&&G.raceDuration?
@@ -4051,6 +4523,7 @@ function startCountdown(opts){
   document.getElementById('pauseBtn').style.display=G.roomRace?'none':'';
   document.getElementById('quitRoomBtn').style.display=G.roomRace?'':'none';
   document.body.className='game'+(G.roomRace?' room-race':'');
+  paintTutorial(); /* depois da classe do corpo: setas só no tutorial */
 }
 
 var savedCustom=null;
@@ -4130,6 +4603,7 @@ function enterGame(opts){
 function exitGame(){
   clearPauseState();
   if(mode!=='game')return;
+  creditRun(true); /* moedas da corrida somam ao saldo ao terminar */
   mode='custom';
   G.state='idle';
   G.spectator=false;G.specFF=false;
@@ -4165,6 +4639,8 @@ function exitGame(){
     spinning=savedCustom.spinning;
   }
   avatar.rotation.y=angle;
+  paintTutorial();
+  setScreen(typeof room!=='undefined'&&room.active?'sala':'menu');
   camH=1.05;camDist=4.6;
   if(current){
     var box=new THREE.Box3().setFromObject(current.root);
@@ -4193,7 +4669,7 @@ function moveLane(dir){
 function doJump(){
   if(G.state!=='running'||G.flyT>0)return;
   if(G.playerY<=0.001){
-    G.vy=G.bootsT>0?11.2:7.4; /* botas de pulo: bem mais alto */
+    G.vy=G.bootsT>0?bootsJumpVy():7.4; /* botas de pulo: bem mais alto (melhoria só no solo) */
     G.playerY=0.001;G.sliding=0;
     sndJump();publishProgressSoon();
     if(G.bootsT>0)beep(880,0.18,'sine',0.08,0.05);
@@ -4209,7 +4685,7 @@ document.getElementById('runBtn').addEventListener('click',function(){
   if(typeof spec!=='undefined'&&spec.active)return;
   if(room.active){
     setRoomStatus('Você já está numa sala. Saia da sala para correr sozinho.',true);
-    document.getElementById('roomWaiting').scrollIntoView({behavior:'smooth',block:'center'});
+    setScreen('sala');
     return;
   }
   enterGame();
@@ -4220,9 +4696,7 @@ document.getElementById('padJump').addEventListener('click',doJump);
 document.getElementById('padSlide').addEventListener('click',doSlide);
 var soundBtn=document.getElementById('soundBtn');
 soundBtn.addEventListener('click',function(){
-  G.sound=!G.sound;
-  soundBtn.textContent=G.sound?'🔊':'🔇';
-  if(G.sound)beep(880,0.1,'sine',0.09);
+  setSound(!G.sound);
 });
 function setPaused(paused){
   if(!paused){
@@ -4244,6 +4718,7 @@ function setPaused(paused){
   if(typeof room!=='undefined'&&room.active)return;
   if(typeof spec!=='undefined'&&spec.active)return;
   if(G.state==='running'||G.state==='countdown'){
+    creditRun(false); /* progresso de missões/desafio em dia na pausa */
     G.stateBeforePause=G.state;
     G.state='paused';
     document.getElementById('pauseInfo').textContent=
@@ -4365,12 +4840,14 @@ function mqttRoomClient(topics,willTopic,willPayload,onMessage,onStatus){
     else if(!client.connected&&was&&!client.closed)
       onStatus('disconnected');
   }
-  client.publish=function(obj,topic){
+  client.publish=function(obj,topic,retain){
     if(!anyConnected())return false;
     var copy={},k;
     for(k in obj)copy[k]=obj[k];
     copy._m=clientTag+':'+(++msgSeq);
-    var bytes=packet(0x30,concat([encStr(topic||topics[0]),
+    /* retain: o servidor guarda a mensagem (recorde do ranking) e
+       entrega para quem assinar depois */
+    var bytes=packet(retain?0x31:0x30,concat([encStr(topic||topics[0]),
       encoder.encode(JSON.stringify(copy))]));
     var sent=false;
     conns.forEach(function(c){
@@ -4412,7 +4889,7 @@ function mqttRoomClient(topics,willTopic,willPayload,onMessage,onStatus){
         }
         delete msg._m;
       }
-      onMessage(msg);
+      onMessage(msg,decoder.decode(body.subarray(2,2+topicLen)));
     }
   }
   function feed(c,data){
@@ -4555,10 +5032,11 @@ function setRoomStatus(text,bad){
 function setRoomHomeStatus(text,bad){
   roomHomeStatusEl.textContent=text;
   roomHomeStatusEl.className='room-status'+(bad?' bad':'');
+  var ts=document.getElementById('telaoStatus');
+  if(ts){ts.textContent=text;ts.className='room-status'+(bad?' bad':'');}
 }
 function myLook(){
-  var el=document.getElementById('summaryText');
-  return el?el.textContent:'';
+  return lookSummaryText||'';
 }
 function selfPlayer(){
   return room.players[room.id];
@@ -4656,7 +5134,6 @@ function renderRoom(){
   var testBtn=document.getElementById('testRunnersBtn');
   testBtn.style.display=room.host?'':'none';
   testBtn.disabled=room.phase==='starting'||room.phase==='racing';
-  document.getElementById('testNote').hidden=!room.bots.length;
   /* dono pode virar espectador na espera, antes da largada */
   var specToggle=document.getElementById('hostSpecToggleBtn');
   specToggle.hidden=!(room.host&&!room.hostSpec&&
@@ -4783,6 +5260,7 @@ function joinRoom(){
 }
 function leaveRoom(message,exitRace){
   clearPauseState();
+  if(room.enteredRace)creditRun(true);
   clearTimeout(room.enterTimer);clearTimeout(room.finishTimer);
   clearTimeout(room.hostSpecStartTimer);
   clearTimeout(room.hostSpecFinishTimer);
@@ -4961,8 +5439,7 @@ function showFinal(standings,provisional){
     list.appendChild(li);
   });
   document.getElementById('finalInfo').textContent=provisional?
-    'Conferindo a classificação com a sala…':
-    'Quem chegou mais longe vence. Moedas desempatam. Empate total divide a posição.';
+    'Conferindo a classificação…':'';
   var again=document.getElementById('againBtn');
   again.disabled=false;
   again.textContent=room.host?'🏃 Correr de novo':'Esperar na sala';
@@ -5040,6 +5517,7 @@ function finishLocalRace(){
     simAcc=0;
   }
   room.finishedLocal=true;
+  creditRun(true); /* moedas da sala somam ao saldo ao terminar */
   room.phase='finished';
   G.state='finished';
   countdownEl.hidden=true;
@@ -5822,7 +6300,8 @@ function botPickup(bot,type){
       for(var i=0;i<6;i++)
         bot.highCoins.push({lane:spec[0],at:bot.distance+spec[1]+i*1.7,y:3.2});
     });
-    bot.bird={active:true,relZ:-46,lane:lane2,hitDone:false};
+    bot.bird={active:true,relZ:-46,lane:lane2,hitDone:false,
+      ownSpeed:dangerOwnSpeed('passaro',bot.distance+24)};
   }
 }
 /* Próximo perigo no caminho do corredor de teste: fileira de
@@ -5845,7 +6324,7 @@ function botNextHazard(bot,track){
   }
   var d=track.dangerPlan[bot.dangerIdx];
   if(d){
-    var own=DANGER_DEFS[d.type].own,distTo,timeTo;
+    var own=dangerOwnSpeed(d.type,d.at),distTo,timeTo;
     if(bot.dangerState&&bot.dangerState.idx===bot.dangerIdx){
       timeTo=-bot.dangerState.relZ/(speed+own);
       distTo=timeTo*speed;
@@ -5857,7 +6336,8 @@ function botNextHazard(bot,track){
     if(!best||hz.timeTo<best.timeTo)best=hz;
   }
   if(bot.bird.active){
-    var bTime=-bot.bird.relZ/(speed+DANGER_DEFS.passaro.own);
+    var bTime=-bot.bird.relZ/(speed+(bot.bird.ownSpeed||
+      dangerOwnSpeed('passaro',bot.distance+24)));
     var bh={kind:'bird',type:'passaro',lane:bot.bird.lane,
       at:bot.distance+bTime*speed,key:'bird'+bot.flyStartDist,
       distTo:bTime*speed,timeTo:bTime};
@@ -5940,7 +6420,7 @@ function updateTestBotStep(bot,track,dt,elapsed){
   /* mesma velocidade-base da sala (cresce pelo tempo, igual para
      todos), com o ritmo próprio do corredor de teste por cima e a
      mesma recuperação lenta do tropeço */
-  var base=Math.min(9.5+elapsed*0.15,18.5);
+  var base=roomBaseSpeed(elapsed);
   bot.speedMul+=(1-bot.speedMul)*Math.min(1,dt*0.34);
   bot.speed=base*bot.pace*bot.speedMul*(1+0.78*bot.gasBlend);
 
@@ -6011,22 +6491,25 @@ function updateTestBotStep(bot,track,dt,elapsed){
      jogador real (boi e bola vêm de frente, tatu atravessa mirando
      a via, buraco espera na via) */
   var d=track.dangerPlan[bot.dangerIdx];
-  if(d&&!bot.dangerState&&bot.distance>=d.at-dangerLead(d.type)){
+  if(d&&!bot.dangerState&&bot.distance>=d.at-dangerLead(d.type,d.at)){
     bot.dangerState={idx:bot.dangerIdx,
-      relZ:-80+(bot.distance-(d.at-dangerLead(d.type))),
+      relZ:-80+(bot.distance-(d.at-dangerLead(d.type,d.at))),
       x:d.type==='tatu'?-d.dir*4.3:LANES[d.lane+1],
+      ownSpeed:dangerOwnSpeed(d.type,d.at),
       crossing:false,targetX:null,hitDone:false};
   }
   if(d&&bot.dangerState){
     var st8=bot.dangerState;
-    st8.relZ+=(bot.speed+DANGER_DEFS[d.type].own)*dt;
+    st8.relZ+=(bot.speed+(st8.ownSpeed!=null?st8.ownSpeed:
+      dangerOwnSpeed(d.type,d.at)))*dt;
     if(d.type==='tatu'){
       if(!st8.crossing&&st8.relZ>-38){
         st8.crossing=true;st8.targetX=LANES[bot.lane+1];
       }
       if(st8.crossing&&st8.relZ<2){
         var tMeet=Math.max(0.25,-st8.relZ/Math.max(4,bot.speed));
-        var wantVx=Math.max(-4.2,Math.min(4.2,(st8.targetX-st8.x)/tMeet));
+        var crossCap=tatuCrossSpeed(d.at);
+        var wantVx=Math.max(-crossCap,Math.min(crossCap,(st8.targetX-st8.x)/tMeet));
         st8.x+=wantVx*dt;
       }else if(st8.crossing){
         st8.x+=d.dir*2.2*dt;
@@ -6051,7 +6534,8 @@ function updateTestBotStep(bot,track,dt,elapsed){
   }
   /* pássaro do voo: bater nele encerra o voo e desce na hora */
   if(bot.bird.active){
-    bot.bird.relZ+=(bot.speed+DANGER_DEFS.passaro.own)*dt;
+    bot.bird.relZ+=(bot.speed+(bot.bird.ownSpeed||
+      dangerOwnSpeed('passaro',bot.distance+24)))*dt;
     if(!bot.bird.hitDone&&Math.abs(bot.bird.relZ)<0.72&&
        Math.abs(bot.x-LANES[bot.bird.lane+1])<0.85&&
        BIRD_Y>bot.y+0.25&&
@@ -6321,11 +6805,7 @@ function showSpecFinal(entries){
     li.appendChild(pos);li.appendChild(nm);li.appendChild(ds);
     list.appendChild(li);
   });
-  specEl('specFinalInfo').textContent=spec.test?
-    'Corrida de teste com corredores de teste (não são pessoas de verdade). Quem chegou mais longe vence; moedas desempatam.':
-    spec.hostMode?
-    'Quem chegou mais longe vence. Moedas desempatam. Empate total divide a posição. Aperte Correr de novo para a próxima largada.':
-    'Quem chegou mais longe vence. Moedas desempatam. Empate total divide a posição. Se a sala correr de novo, o telão volta sozinho.';
+  specEl('specFinalInfo').textContent=spec.test?'Corrida de teste':'';
   specEl('specAgainTestBtn').hidden=!spec.test;
   specEl('specHostAgainBtn').hidden=!spec.hostMode;
   specEl('specHostRunFinalBtn').hidden=!spec.hostMode;
@@ -6436,9 +6916,10 @@ function spawnSpecFlight(pose){
       coinLine(cfg[0],-(cfg[1]-traveled),6,3.2);
   });
   var sp=Math.max(8,pose.sp||10);
-  var relZ=-46+traveled*(1+DANGER_DEFS.passaro.own/sp);
+  var birdOwn=dangerOwnSpeed('passaro',(pose.flyAt||pose.dist)+24);
+  var relZ=-46+traveled*(1+birdOwn/sp);
   if(relZ<-2){
-    var encounter=pose.dist-relZ*sp/(sp+DANGER_DEFS.passaro.own);
+    var encounter=pose.dist-relZ*sp/(sp+birdOwn);
     spawnDanger('passaro',encounter,{lane:lane2,z:relZ,coins:false});
   }
 }
@@ -6914,6 +7395,7 @@ function exitSpec(){
     S=spec.savedS;spec.savedS=null;
     showGender();refresh();
   }
+  setScreen('menu');
   resize();
 }
 /* ---------- dono da sala assistindo no telão ----------
@@ -6990,6 +7472,7 @@ function hostBecomeRunner(){
   publishPresence();
   broadcastRoomState();renderRoom();
   setRoomStatus('Você vai correr! Passe o código para a turma entrar.');
+  setScreen('sala');
 }
 function feedHostSpec(force){
   if(!spec.hostMode||!room.active)return;
@@ -7099,9 +7582,8 @@ function specTick(){
   }
 }
 document.getElementById('specToggleBtn').addEventListener('click',function(){
-  var form=specEl('specForm');
-  form.hidden=!form.hidden;
-  if(!form.hidden)specEl('specCodeInput').focus();
+  specEl('specForm').hidden=false;
+  specEl('specCodeInput').focus();
 });
 document.getElementById('joinSpecBtn').addEventListener('click',joinSpec);
 document.getElementById('testSpecBtn').addEventListener('click',setupSpecTest);
@@ -7511,12 +7993,82 @@ function poseRunner(dt,speedNorm){
   glueFoot(current,'Foot.L',current.ankleL);
   glueFoot(current,'Foot.R',current.ankleR);
 }
+/* ---------- vidas, morte e reviver (só no sozinho) ----------
+   Esbarrou 3 vezes, morreu: a corrida para naquele ponto e só
+   volta do mesmo lugar pagando TODAS as moedas arrecadadas
+   naquela partida. O contador da partida zera e volta a juntar
+   dali; o saldo guardado de partidas anteriores não é tocado.
+   Morreu de novo na mesma corrida, paga de novo tudo o que
+   juntou desde o último reviver. Com 0 moedas na partida,
+   reviver custa 0. Na sala não há morte nem reviver: tropeça,
+   fica lento e segue, igual para todos. */
+function isSoloRace(){
+  return mode==='game'&&!G.roomRace&&!G.spectator;
+}
+function revivePrice(){
+  /* o preço é tudo o que a partida juntou até aqui */
+  return G.coinCount;
+}
+function dieSolo(){
+  G.dead=true;
+  G.state='dead';
+  G.guardT=0;
+  /* distância, moedas pegas, missões, desafio e recorde até aqui
+     ficam registrados; o saldo só fecha ao terminar */
+  creditRun(false);
+  document.getElementById('deathDist').textContent=
+    fmtNum(Math.floor(G.distance))+' m';
+  document.getElementById('deathCoins').textContent=fmtNum(G.coinCount);
+  document.getElementById('reviveBtn').innerHTML=
+    '❤️ Reviver · 🪙 '+fmtNum(revivePrice());
+  toastEl.className='';G.toastT=0;
+  deathCard.hidden=false;
+  beep(220,0.35,'sawtooth',0.1);
+  beep(165,0.45,'sawtooth',0.1,0.22);
+  beep(110,0.6,'sawtooth',0.1,0.48);
+}
+function reviveSolo(){
+  if(!G.dead||!isSoloRace())return false;
+  /* perde todas as moedas da partida; o saldo antigo fica intacto */
+  var paid=G.coinCount;
+  G.coinCount=0;
+  /* as moedas já contadas nas missões continuam contadas; as
+     próximas que pegar contam de novo, sem desconto repetido */
+  if(typeof runTrack!=='undefined'&&runTrack&&runTrack.active)
+    runTrack.coinsCredited=Math.max(0,runTrack.coinsCredited-paid);
+  G.revives=(G.revives||0)+1;
+  G.lives=3;G.dead=false;
+  G.stumble=0;G.shake=0;
+  G.speedMul=Math.max(G.speedMul,0.6);
+  /* proteção breve para não bater de imediato no mesmo obstáculo */
+  G.invuln=2.5;G.guardT=2.5;
+  hideDeathCard();paintLives();
+  hudCoins.textContent='0';
+  G.state='running';
+  showToast('❤️ Reviveu!',1.6);
+  beep(660,0.16,'sine',0.11);beep(990,0.22,'sine',0.1,0.1);
+  return true;
+}
+function finishDeadRun(){
+  if(!G.dead)return;
+  /* sem reviver: vale a distância alcançada e as moedas da
+     partida somam ao saldo normalmente; o recorde atualiza */
+  creditRun(true);
+  hideDeathCard();
+  exitGame();
+}
+document.getElementById('reviveBtn').addEventListener('click',reviveSolo);
+document.getElementById('deathQuitBtn').addEventListener('click',finishDeadRun);
 function stumbleHit(force,msg){
+  if(G.guardT>0)return; /* proteção breve ao reviver */
   if(G.shield&&!force){
-    /* o escudo segura o tropeço: gasta o escudo, mantém a velocidade */
-    G.shield=false;
+    /* o escudo segura o tropeço: gasta um uso, mantém a velocidade
+       e NÃO tira vida (na sala é sempre 1 uso; melhoria de escudo
+       só vale no solo) */
+    G.shieldCharges=Math.max(0,(G.shieldCharges||1)-1);
+    G.shield=G.shieldCharges>0;
     G.shieldPop=1;
-    G.invuln=1.4;
+    G.invuln=1.4+0.15*itemLevel('shield');
     showToast('🛡️ O escudo te protegeu!',2);
     sndShieldBlock();
     updateFxHud();
@@ -7530,8 +8082,16 @@ function stumbleHit(force,msg){
   G.speedMul=0.22;
   G.shake=0.55;
   stumbleFlash.style.opacity='1';
-  showToast(msg||'💥 Tropeçou! Ficou lento até pegar o embalo!',msg?2.4:1.8);
   sndStumble();publishProgressSoon();
+  if(isSoloRace()){
+    G.lives=Math.max(0,G.lives-1);
+    paintLives(G.lives);
+    if(G.lives<=0){dieSolo();return;}
+    showToast((msg||'💥 Tropeçou! Ficou lento até pegar o embalo!')+
+      ' ❤️×'+G.lives,msg?2.4:1.8);
+  }else{
+    showToast(msg||'💥 Tropeçou! Ficou lento até pegar o embalo!',msg?2.4:1.8);
+  }
 }
 
 /* Some com o que era só do voo à frente: moedas altas e pássaro.
@@ -7613,7 +8173,8 @@ function updateGame(dt,renderIt){
     var fo=parseFloat(stumbleFlash.style.opacity||'0');
     stumbleFlash.style.opacity=String(Math.max(0,fo-dt*1.8));
   }
-  if(G.state==='paused'){
+  if(G.state==='paused'||G.state==='dead'){
+    /* pausado ou morto no solo: a trilha congela onde parou */
     G.simSilent=false;
     if(visual)renderer.render(scene,camera);
     return;
@@ -7699,16 +8260,17 @@ function updateGame(dt,renderIt){
     }else{
       G.flyBlend=0;
     }
-    /* Velocidade-base: sozinho ela cresce com a distância, como
-       aprovado. Na sala ela cresce pelo TEMPO de corrida desde a
-       largada (9,5 → 18,5 em 60 s, mesma largada, mesmo teto e
-       rampa parecida com a de hoje): no mesmo instante todo mundo
-       tem a mesma base, esteja na frente ou atrás — quem lidera não
-       ganha velocidade maior. Tropeço e gás multiplicam por cima,
-       iguais para todos. */
+    /* Velocidade-base crescente, sem teto fácil: sozinho ela cresce
+       com a distância; na sala, pelo TEMPO de corrida desde a
+       largada (9,5 → 18,5 em 60 s e continua subindo depois): no
+       mesmo instante todo mundo tem a mesma base, esteja na frente
+       ou atrás — quem lidera não ganha velocidade maior. Na sala o
+       resto da dificuldade (fileiras e perigos mais seguidos e
+       rápidos) vem da distância da trilha, igual para todos.
+       Tropeço e gás multiplicam por cima, iguais para todos. */
     var baseSpeed=G.roomRace
-      ?Math.min(9.5+G.raceElapsed*0.15,18.5)
-      :Math.min(9.5+G.distance*0.013,18.5);
+      ?roomBaseSpeed(G.raceElapsed)
+      :soloBaseSpeed(G.distance);
     G.baseSpeed=baseSpeed;
     /* recuperação do tropeço lenta e gradual: de 22% a velocidade
        leva ~6 s para voltar a 90% do embalo e ~8 s para 95% —
@@ -7716,7 +8278,7 @@ function updateGame(dt,renderIt){
        corrida sozinho e ao bater no pássaro; o gás continua
        ajudando quem pegou, por cima dessa conta. */
     G.speedMul+=(1-G.speedMul)*Math.min(1,dt*0.34);
-    speed=baseSpeed*G.speedMul*(1+0.78*G.gasBlend);
+    speed=baseSpeed*G.speedMul*(1+gasBoost()*G.gasBlend);
     G.speed=speed;
     G.distance+=speed*dt;
     if(G.roomRace)G.raceElapsed+=dt;
@@ -7769,6 +8331,7 @@ function updateGame(dt,renderIt){
     }
     if(G.stumble>0)G.stumble=Math.max(0,G.stumble-dt*0.5);
     if(G.invuln>0)G.invuln-=dt;
+    if(G.guardT>0)G.guardT=Math.max(0,G.guardT-dt);
     if(G.shake>0)G.shake=Math.max(0,G.shake-dt*1.4);
     /* novas fileiras de obstáculos e moedas chegando, do plano */
     spawnRowsAhead();
@@ -7828,10 +8391,11 @@ function updateGame(dt,renderIt){
   coins.forEach(function(c){
     if(!c.userData.active)return;
     if(visual)c.rotation.y+=dt*4.2;
+    var mr=magnetRange();
     if(G.state==='running'&&G.magnetT>0&&!c.userData.magnet&&
-       c.position.z>-15&&c.position.z<2.5&&
-       Math.abs(c.position.x-G.playerX)<3.6&&
-       Math.abs(c.position.y-(G.playerY+0.95))<2.6){
+       c.position.z>-mr.z&&c.position.z<2.5&&
+       Math.abs(c.position.x-G.playerX)<mr.x&&
+       Math.abs(c.position.y-(G.playerY+0.95))<mr.y){
       c.userData.magnet=true;
     }
     if(c.userData.magnet&&G.state==='running'){
@@ -8019,6 +8583,867 @@ function resize(){
   camera.updateProjectionMatrix();
 }
 window.addEventListener('resize',resize);
+
+/* ================= MENU, LOJA, MISSÕES, RANKING =================
+   Tudo agrupado nos botões do menu inicial; cada tela abre completa,
+   só com o botão de voltar. Moedas, skins compradas, melhorias,
+   missões, desafio do dia, nome, som, tutorial e o visual do avatar
+   ficam salvos neste aparelho. Melhorias começam no nível 0 e só
+   valem na corrida sozinho: na sala os itens são sempre o efeito
+   padrão básico, iguais para todo mundo. O ranking geral usa o
+   mesmo canal público da sala. */
+var SAVE_KEY='arqueiros-trilha-save-v1';
+var SAVE=null;
+var runTrack={active:false,room:false,distCredited:0,coinsCredited:0,
+  balanceDone:false};
+function defaultSave(){
+  return {coins:0,owned:[],upgrades:{magnet:0,gas:0,shield:0,boots:0,
+      double:0,wing:0},upgradeLevelsV:2,
+    name:'',playerId:'',sound:true,tutorialSeen:false,look:null,
+    stats:{totalDist:0,soloDist:0,coinsCollected:0,itemsUsed:0,
+      roomRaces:0,soloRuns:0,bestSolo:0},
+    missionsClaimed:{},
+    daily:{date:'',soloDist:0,coins:0,items:0,roomRaces:0,bestSolo:0,
+      claimed:false}};
+}
+function todayKey(){
+  var d=new Date();
+  return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+}
+function loadSave(){
+  SAVE=defaultSave();
+  try{
+    var raw=window.localStorage.getItem(SAVE_KEY);
+    if(raw){
+      var parsed=JSON.parse(raw);
+      if(parsed&&typeof parsed==='object'){
+        for(var k in SAVE){
+          if(parsed[k]!=null)SAVE[k]=parsed[k];
+        }
+        var def=defaultSave();
+        for(var sk in def.stats)
+          if(typeof SAVE.stats[sk]!=='number')SAVE.stats[sk]=0;
+        for(var uk in def.upgrades){
+          var lv=parseInt(SAVE.upgrades[uk],10);
+          SAVE.upgrades[uk]=lv>=0&&lv<=5?lv:0;
+        }
+        /* salvo antigo tinha 1 ponto grátis em cada item: ele sai,
+           e quem já tinha comprado níveis fica com os comprados
+           (nível 2 antigo = 1 comprado, e assim por diante) */
+        if(parsed.upgradeLevelsV!==2){
+          for(var mk in def.upgrades)
+            SAVE.upgrades[mk]=Math.max(0,SAVE.upgrades[mk]-1);
+          SAVE.upgradeLevelsV=2;
+        }
+        if(!Array.isArray(SAVE.owned))SAVE.owned=[];
+        SAVE.coins=Math.max(0,Math.floor(+SAVE.coins||0));
+      }
+    }
+  }catch(e){/* sem armazenamento, vale nesta sessão */}
+  if(!SAVE.playerId)
+    SAVE.playerId='jogador-'+Date.now().toString(36)+
+      Math.random().toString(36).slice(2,9);
+  ensureDaily();
+  if(SAVE.look)applySavedLook(SAVE.look);
+  persistSave();
+}
+function ensureDaily(){
+  var t=todayKey();
+  if(SAVE.daily.date!==t){
+    SAVE.daily={date:t,soloDist:0,coins:0,items:0,roomRaces:0,
+      bestSolo:0,claimed:false};
+  }
+}
+function persistSave(){
+  if(!SAVE)return;
+  try{window.localStorage.setItem(SAVE_KEY,JSON.stringify(SAVE));}
+  catch(e){/* a escolha vale ao menos enquanto a página estiver aberta */}
+}
+function saveLook(){
+  if(!SAVE)return;
+  SAVE.look=JSON.parse(JSON.stringify(S));
+  persistSave();
+}
+function applySavedLook(look){
+  try{
+    if(!look||typeof look!=='object')return;
+    var g=look.genero==='menina'?'menina':'menino';
+    S.genero=g;
+    ['pele','cabeloCor','cimaCor','baixoCor','peCor','mochilaCor',
+     'oculosCor'].forEach(function(k){
+      if(typeof look[k]==='string'&&/^#[0-9a-f]{6}$/i.test(look[k]))
+        S[k]=look[k];
+    });
+    if(BOCAS.some(function(b){return b[0]===look.boca;}))S.boca=look.boca;
+    if(OCULOS.some(function(o){return o[0]===look.oculos;}))
+      S.oculos=look.oculos;
+    S.lenco=look.lenco!==false;
+    ['menino','menina'].forEach(function(gg){
+      var src=look[gg];if(!src)return;
+      ['cabelo','cima','baixo','pe'].forEach(function(slot){
+        if(CATALOG[gg][slot].some(function(p){return p[0]===src[slot];}))
+          S[gg][slot]=src[slot];
+      });
+      S[gg].mochila=!!src.mochila;
+    });
+  }catch(e){/* visual salvo estranho: fica o padrão */}
+}
+function fmtNum(n){
+  return Math.floor(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+}
+function paintCoins(){
+  document.querySelectorAll('[data-coins]').forEach(function(el){
+    el.textContent=fmtNum(SAVE?SAVE.coins:0);
+  });
+  var best=document.getElementById('menuBest');
+  if(best){
+    if(SAVE&&SAVE.stats.bestSolo>0){
+      best.hidden=false;
+      best.textContent='🏆 Seu recorde sozinho: '+
+        fmtNum(SAVE.stats.bestSolo)+' m';
+    }else best.hidden=true;
+  }
+}
+
+/* ---------- telas ---------- */
+var SCREEN_TITLES={avatar:'🧑 Avatar',sala:'👥 Sala',telao:'📺 Telão',
+  loja:'🏪 Loja',missoes:'🎯 Missões',desafio:'📅 Desafio do dia',
+  ranking:'🏆 Ranking geral',config:'⚙️ Configurações'};
+function setScreen(name){
+  document.body.setAttribute('data-screen',name);
+  var title=document.getElementById('screenTitle');
+  if(title&&SCREEN_TITLES[name])title.textContent=SCREEN_TITLES[name];
+  if(name!=='avatar')closeEmotes();
+  if(name==='loja')renderShop();
+  if(name==='missoes')renderMissions();
+  if(name==='desafio')renderDaily();
+  if(name==='ranking')openRanking();
+  if(name==='config')paintConfig();
+  if(name==='menu'){angle=0.35;targetAngle=0.35;camDist=5.7;placeCam();}
+  paintCoins();
+  var panel=document.querySelector('.panel');
+  if(panel)panel.scrollTop=0;
+  window.scrollTo(0,0);
+  resize();
+}
+document.querySelectorAll('[data-go]').forEach(function(b){
+  b.addEventListener('click',function(){
+    setScreen(b.getAttribute('data-go'));
+  });
+});
+document.getElementById('backBtn').addEventListener('click',function(){
+  closeRanking();
+  setScreen('menu');
+});
+function closeEmotes(){
+  var bar=document.getElementById('poseBar');
+  var btn=document.getElementById('emotesBtn');
+  if(bar)bar.hidden=true;
+  if(btn)btn.setAttribute('aria-expanded','false');
+}
+document.getElementById('emotesBtn').addEventListener('click',function(){
+  var bar=document.getElementById('poseBar');
+  bar.hidden=!bar.hidden;
+  this.setAttribute('aria-expanded',bar.hidden?'false':'true');
+});
+
+/* ---------- posse das skins ----------
+   Grátis: tons de pele, cabelo, boca, lenço e a roupa inicial
+   (peça inicial de cada parte, na cor inicial). O resto é da LOJA. */
+var FREE_COLORS={cimaCor:'#2e7d4f',baixoCor:'#2b4c7e',peCor:'#f2f0eb',
+  mochilaCor:'#2e7d4f',oculosCor:'#26303a'};
+function pieceKey(g,slot,id){return 'peca:'+g+':'+slot+':'+id;}
+function colorKey(slot,hex){return 'cor:'+slot+':'+hex;}
+function isFreePiece(g,slot,id){
+  return DEFAULTS[g][slot]===id;
+}
+function ownsKey(key){return SAVE.owned.indexOf(key)>=0;}
+function isOwnedPiece(g,slot,id){
+  return isFreePiece(g,slot,id)||ownsKey(pieceKey(g,slot,id));
+}
+function isOwnedColor(slot,hex){
+  return FREE_COLORS[slot]===hex||ownsKey(colorKey(slot,hex));
+}
+function isOwnedGlasses(type){
+  return type==='sem'||ownsKey('oculos:'+type);
+}
+function ownsBackpack(){return ownsKey('mochila');}
+var GLASSES_PRICES={grau:300,sol:450,velocista:500};
+var PIECE_PRICES={
+  cima_moletom:500,cima_regata:300,cima_colete:450,cima_terno:700,
+  cima_trilha:550,cima_camiseta:350,cima_curta:300,cima_vestido:600,
+  cima_vestidolongo:650,cima_blazer:600,
+  baixo_bermuda:300,baixo_praia:320,baixo_rasgada:380,baixo_social:450,
+  baixo_trilha:420,baixo_saia:320,baixo_saialonga:450,baixo_cargo:420,
+  pe_tenis:400,pe_tenis2:400,pe_chinelo:150,pe_sapatilha:150,
+  pe_bota:550,pe_botinha:550,pe_botatrilha:600,pe_bota2:600,
+  pe_coturno:650,pe_sapato:450
+};
+function piecePrice(id){return PIECE_PRICES[id]||350;}
+/* cadeado na personalização: devolve o preço ou 0 se pode usar */
+function lockPiece(slot){
+  return function(id){
+    return isOwnedPiece(S.genero,slot,id)?0:piecePrice(id);
+  };
+}
+function lockColor(slot){
+  return function(hex){
+    return isOwnedColor(slot,hex)?0:(slot==='mochilaCor'?150:
+      slot==='oculosCor'?100:120);
+  };
+}
+function lockGlasses(type){
+  return isOwnedGlasses(type)?0:(GLASSES_PRICES[type]||300);
+}
+function lockBackpack(value){
+  return value&&!ownsBackpack()?800:0;
+}
+function goShopFor(what,price){
+  setScreen('loja');
+  showShopTab('skins');
+  shopMessage('🔒 '+what+' · 🪙 '+fmtNum(price),false);
+}
+function ownedOrFree(list,check){
+  var ok=list.filter(check);
+  return ok.length?ok:list.slice(0,1);
+}
+
+/* ---------- loja: skins ---------- */
+var shopTab='skins';
+function shopMessage(text,bad){
+  var el=document.getElementById('shopMsg');
+  el.textContent=text||'';
+  el.className='shop-msg'+(bad?' bad':'');
+}
+function showShopTab(tabName){
+  shopTab=tabName;
+  document.getElementById('shopTabSkins').className=
+    tabName==='skins'?'on':'';
+  document.getElementById('shopTabUpgrades').className=
+    tabName==='upgrades'?'on':'';
+  document.getElementById('shopSkins').hidden=tabName!=='skins';
+  document.getElementById('shopUpgrades').hidden=tabName!=='upgrades';
+  if(tabName==='upgrades')renderUpgrades();
+}
+document.getElementById('shopTabSkins').addEventListener('click',
+  function(){showShopTab('skins');});
+document.getElementById('shopTabUpgrades').addEventListener('click',
+  function(){showShopTab('upgrades');});
+
+function buildSkins(){
+  var g=S.genero,cat=CATALOG[g],groups=[];
+  function pieceItems(slot,order,names){
+    var items=[];
+    var ids=order||cat[slot].map(function(p){return p[0];});
+    ids.forEach(function(id){
+      var found=null;
+      cat[slot].forEach(function(p){if(p[0]===id)found=p;});
+      if(!found||isFreePiece(g,slot,id))return;
+      items.push({key:pieceKey(g,slot,id),
+        name:(names&&names[id])||found[1],price:piecePrice(id),
+        thumb:id,emoji:'👕',
+        equipped:function(){return S[g][slot]===id;},
+        equip:function(){S[g][slot]=id;}});
+    });
+    return items;
+  }
+  groups.push({title:'👕 Parte de cima — '+(g==='menina'?'menina':'menino'),
+    items:pieceItems('cima')});
+  var baixoItems=[{key:colorKey('baixoCor','#2e6fd8'),name:'Calça azul',
+    price:350,thumb:'baixo_calca',emoji:'👖',
+    equipped:function(){
+      return S[g].baixo==='baixo_calca'&&S.baixoCor==='#2e6fd8';},
+    equip:function(){S[g].baixo='baixo_calca';S.baixoCor='#2e6fd8';}}];
+  groups.push({title:'👖 Parte de baixo',
+    items:baixoItems.concat(pieceItems('baixo'))});
+  var peOrder=g==='menino'
+    ?['pe_tenis','pe_chinelo','pe_botatrilha','pe_bota','pe_sapato']
+    :['pe_sapatilha','pe_bota2','pe_botinha','pe_coturno','pe_sapato'];
+  var peNames={pe_tenis:'Tênis vermelho',pe_chinelo:'Chinelos',
+    pe_sapatilha:'Sapatilha',pe_botatrilha:'Botas',pe_bota2:'Botas',
+    pe_bota:'Botinas',pe_botinha:'Botinas',pe_coturno:'Coturno',
+    pe_sapato:'Sapato'};
+  var peItems=[];
+  if(g==='menina'){
+    peItems.push({key:colorKey('peCor','#c93b3b'),name:'Tênis vermelho',
+      price:400,thumb:'pe_tenis',emoji:'👟',
+      equipped:function(){
+        return S[g].pe==='pe_tenis'&&S.peCor==='#c93b3b';},
+      equip:function(){S[g].pe='pe_tenis';S.peCor='#c93b3b';}});
+  }
+  peItems=peItems.concat(pieceItems('pe',peOrder,peNames));
+  /* tênis vermelho do menino já equipa na cor vermelha */
+  peItems.forEach(function(it){
+    if(it.name==='Tênis vermelho'&&g==='menino'){
+      var oldEquip=it.equip;
+      it.equip=function(){oldEquip();S.peCor='#c93b3b';};
+      it.equipped=function(){
+        return S[g].pe==='pe_tenis'&&S.peCor==='#c93b3b';};
+    }
+  });
+  groups.push({title:'👟 Calçado',items:peItems});
+  groups.push({title:'🎒 Mochila e óculos',items:[
+    {key:'mochila',name:'Mochila de trilha',price:800,thumb:'mochila_com',
+      emoji:'🎒',
+      equipped:function(){return !!S[g].mochila;},
+      equip:function(){S[g].mochila=true;}},
+    {key:'oculos:sol',name:'Óculos de sol',price:450,thumb:'oculos_sol',
+      emoji:'🕶️',
+      equipped:function(){return S.oculos==='sol';},
+      equip:function(){S.oculos='sol';}},
+    {key:'oculos:grau',name:'Óculos de grau',price:300,thumb:'oculos_grau',
+      emoji:'👓',
+      equipped:function(){return S.oculos==='grau';},
+      equip:function(){S.oculos='grau';}},
+    {key:'oculos:velocista',name:'Óculos de velocista',price:500,
+      thumb:'oculos_velocista',emoji:'🥽',
+      equipped:function(){return S.oculos==='velocista';},
+      equip:function(){S.oculos='velocista';}}
+  ]});
+  var colorSlots=[['cimaCor','Cor de cima',120],
+    ['baixoCor','Cor de baixo',120],['peCor','Cor do calçado',120],
+    ['mochilaCor','Cor da mochila',150],
+    ['oculosCor','Cor dos óculos de grau',100]];
+  var colorItems=[];
+  colorSlots.forEach(function(cs){
+    var slot=cs[0],list=slot==='oculosCor'?GLASSES_COLORS:CLOTH;
+    list.forEach(function(c){
+      if(FREE_COLORS[slot]===c[0])return;
+      colorItems.push({key:colorKey(slot,c[0]),
+        name:cs[1]+': '+c[1],price:cs[2],swatch:c[0],emoji:'🎨',
+        equipped:function(){return S[slot]===c[0];},
+        equip:function(){S[slot]=c[0];}});
+    });
+  });
+  groups.push({title:'🎨 Cores dos objetos',items:colorItems});
+  return groups;
+}
+function renderShop(){
+  paintCoins();
+  var box=document.getElementById('shopSkins');
+  box.innerHTML='';
+  var thumbs=currentThumbs();
+  buildSkins().forEach(function(group){
+    if(!group.items.length)return;
+    var sec=document.createElement('div');sec.className='shop-group';
+    var h=document.createElement('h3');h.textContent=group.title;
+    sec.appendChild(h);
+    var grid=document.createElement('div');grid.className='shop-grid';
+    group.items.forEach(function(item){
+      var owned=ownsKey(item.key);
+      var equipped=owned&&item.equipped();
+      var card=document.createElement('div');
+      card.className='skin-card'+(equipped?' equipped':'');
+      var th=document.createElement('div');th.className='skin-thumb';
+      if(item.swatch){
+        var sw=document.createElement('span');sw.className='swatch-big';
+        sw.style.background=item.swatch;th.appendChild(sw);
+      }else if(item.thumb&&thumbs[item.thumb]){
+        var img=document.createElement('img');
+        img.src=thumbs[item.thumb];img.alt=item.name;th.appendChild(img);
+      }else th.textContent=item.emoji||'👕';
+      card.appendChild(th);
+      var nm=document.createElement('div');nm.className='skin-name';
+      nm.textContent=item.name;card.appendChild(nm);
+      var btn=document.createElement('button');btn.type='button';
+      if(equipped){
+        btn.className='skin-btn equipped';btn.textContent='✓ EQUIPADO';
+      }else if(owned){
+        btn.className='skin-btn owned';btn.textContent='Equipar';
+      }else if(SAVE.coins>=item.price){
+        btn.className='skin-btn';
+        btn.textContent='🪙 '+fmtNum(item.price)+' — Comprar';
+      }else{
+        btn.className='skin-btn cant';
+        btn.textContent='🪙 '+fmtNum(item.price);
+      }
+      btn.addEventListener('click',function(){buyOrEquip(item);});
+      card.appendChild(btn);
+      grid.appendChild(card);
+    });
+    sec.appendChild(grid);
+    box.appendChild(sec);
+  });
+  if(shopTab==='upgrades')renderUpgrades();
+}
+function buyOrEquip(item){
+  if(!ownsKey(item.key)){
+    if(SAVE.coins<item.price){
+      shopMessage('🪙 Moedas insuficientes para '+item.name+': custa '+
+        fmtNum(item.price)+' e você tem '+fmtNum(SAVE.coins)+
+        ' — faltam '+fmtNum(item.price-SAVE.coins)+
+        '. Corra e pegue moedas na trilha!',true);
+      beep(220,0.18,'triangle',0.1);
+      return;
+    }
+    SAVE.coins-=item.price;
+    SAVE.owned.push(item.key);
+    shopMessage('🎉 Você comprou '+item.name+' por '+
+      fmtNum(item.price)+' moedas e já equipou no avatar!',false);
+    beep(880,0.14,'sine',0.11);beep(1320,0.2,'sine',0.1,0.1);
+  }else{
+    shopMessage('✓ '+item.name+' equipado no avatar.',false);
+  }
+  item.equip();
+  saveLook();persistSave();paintCoins();
+  refresh();renderShop();
+}
+
+/* ---------- loja: melhorias dos itens do caminho ----------
+   Todos começam no nível 0, sem barrinha acesa: pegar o item no
+   caminho usa o efeito padrão básico, e o primeiro nível é
+   comprado aqui (pelo preço que antes levava ao nível 2),
+   subindo nos próximos até o nível 5. Na sala, padrão para todos. */
+var UPGRADE_DEFS={
+  magnet:{name:'Suga-moedas',base:500,
+    desc:'Dura mais e puxa moedas de mais longe.'},
+  gas:{name:'Gás',base:400,
+    desc:'Dura mais e corre ainda mais rápido.'},
+  shield:{name:'Escudo',base:700,
+    desc:'Nível 3 protege de 2 tropeços; nível 5, de 3.'},
+  boots:{name:'Botas de pulo alto',base:600,
+    desc:'Dura mais e pula mais alto.'},
+  double:{name:'Moedas em dobro',base:450,
+    desc:'Dura mais; nível 4 em diante vale moedas ×3.'},
+  wing:{name:'Asa de voo',base:800,
+    desc:'Voa por mais tempo a cada nível.'}
+};
+function upgradePrice(type,level){
+  if(level>=5)return 0;
+  /* nível 0 → 1 pelo valor base (ex.: suga-moedas 500), depois
+     a mesma escala subindo: ×1,6, ×2,4, ×3,4 e ×4,6 até o 5 */
+  var mult=[1,1.6,2.4,3.4,4.6][Math.max(0,level)];
+  return Math.round(UPGRADE_DEFS[type].base*mult/50)*50;
+}
+function renderUpgrades(){
+  paintCoins();
+  var box=document.getElementById('upgradeList');
+  box.innerHTML='';
+  ITEM_ORDER.forEach(function(type){
+    var def=UPGRADE_DEFS[type],level=SAVE.upgrades[type];
+    var card=document.createElement('div');card.className='upgrade-card';
+    var ico=document.createElement('div');ico.className='upgrade-ico';
+    ico.textContent=ITEM_DEFS[type].emoji;card.appendChild(ico);
+    var info=document.createElement('div');info.className='upgrade-info';
+    var h=document.createElement('h4');
+    h.textContent=def.name+' · Nível '+level;
+    info.appendChild(h);
+    var bars=document.createElement('div');bars.className='level-bars';
+    for(var i=1;i<=5;i++){
+      var b=document.createElement('span');
+      if(i<=level)b.className='on';
+      bars.appendChild(b);
+    }
+    info.appendChild(bars);
+    card.appendChild(info);
+    var btn=document.createElement('button');btn.type='button';
+    if(level>=5){
+      btn.className='upgrade-btn max';btn.disabled=true;
+      btn.innerHTML='MÁX<small>nível máximo</small>';
+    }else{
+      var price=upgradePrice(type,level);
+      btn.className='upgrade-btn'+(SAVE.coins<price?' cant':'');
+      btn.innerHTML='MELHORAR<small>🪙 '+fmtNum(price)+
+        ' · nível '+(level+1)+'</small>';
+      btn.addEventListener('click',function(){
+        if(SAVE.coins<price){
+          shopMessage('🪙 Moedas insuficientes para melhorar '+
+            def.name+': custa '+fmtNum(price)+' e você tem '+
+            fmtNum(SAVE.coins)+' — faltam '+
+            fmtNum(price-SAVE.coins)+'.',true);
+          beep(220,0.18,'triangle',0.1);
+          return;
+        }
+        SAVE.coins-=price;
+        SAVE.upgrades[type]=level+1;
+        persistSave();paintCoins();
+        shopMessage('⬆️ '+def.name+' melhorado para o nível '+
+          (level+1)+'! Vale na corrida sozinho.',false);
+        beep(880,0.14,'sine',0.11);beep(1320,0.2,'sine',0.1,0.1);
+        renderUpgrades();
+      });
+    }
+    card.appendChild(btn);
+    box.appendChild(card);
+  });
+}
+/* nível que vale agora: melhoria só no solo; na sala e no telão,
+   nível 0 (efeito padrão básico) para todo mundo */
+function itemLevel(type){
+  if(G.roomRace||G.spectator)return 0;
+  return SAVE?(SAVE.upgrades[type]||0):0;
+}
+/* nível 0 = duração básica do item; cada nível comprado soma */
+function itemDur(type){
+  var lv=itemLevel(type),base=ITEM_DEFS[type].dur;
+  if(type==='magnet')return base+lv*1.5;
+  if(type==='gas')return base+lv*0.8;
+  if(type==='boots')return base+lv*2;
+  if(type==='double')return base+lv*2;
+  if(type==='wing')return base+lv*1;
+  return base;
+}
+function shieldChargesForLevel(){
+  var lv=itemLevel('shield');
+  return lv>=5?3:(lv>=3?2:1);
+}
+function coinGain(){
+  if(G.doubleT<=0)return 1;
+  return itemLevel('double')>=4?3:2;
+}
+function magnetRange(){
+  var lv=itemLevel('magnet');
+  return {z:15+lv*3,x:3.6+lv*0.8,y:2.6+lv*0.3};
+}
+function gasBoost(){
+  return 0.78+itemLevel('gas')*0.07;
+}
+function bootsJumpVy(){
+  return 11.2+itemLevel('boots')*0.55;
+}
+
+/* ---------- missões e desafio do dia ---------- */
+var MISSIONS=[
+  {id:'dist1',icon:'🏃',title:'Primeiros passos',
+    desc:'Corra 1.000 m no total (sozinho ou na sala).',
+    goal:1000,reward:100,metric:function(){return SAVE.stats.totalDist;}},
+  {id:'coins1',icon:'🪙',title:'Catador de moedas',
+    desc:'Pegue 100 moedas nas corridas.',
+    goal:100,reward:120,metric:function(){return SAVE.stats.coinsCollected;}},
+  {id:'items1',icon:'🧲',title:'Amigo dos itens',
+    desc:'Pegue 10 itens de ajuda no caminho.',
+    goal:10,reward:150,metric:function(){return SAVE.stats.itemsUsed;}},
+  {id:'room1',icon:'👥',title:'Corrida com a turma',
+    desc:'Termine 1 corrida em sala com código.',
+    goal:1,reward:150,metric:function(){return SAVE.stats.roomRaces;}},
+  {id:'best1',icon:'🏆',title:'Longe, bem longe',
+    desc:'Chegue a 800 m numa corrida sozinho.',
+    goal:800,reward:200,metric:function(){return SAVE.stats.bestSolo;}},
+  {id:'dist2',icon:'🌳',title:'Desbravador da trilha',
+    desc:'Corra 5.000 m no total.',
+    goal:5000,reward:300,metric:function(){return SAVE.stats.totalDist;}},
+  {id:'room5',icon:'🏁',title:'Presença garantida',
+    desc:'Termine 5 corridas em sala.',
+    goal:5,reward:400,metric:function(){return SAVE.stats.roomRaces;}},
+  {id:'dist3',icon:'🔥',title:'Lenda da trilha',
+    desc:'Corra 15.000 m no total.',
+    goal:15000,reward:600,metric:function(){return SAVE.stats.totalDist;}}
+];
+function missionCard(icon,title,desc,progress,goal,reward,claimed,onClaim){
+  var done=progress>=goal;
+  var card=document.createElement('div');
+  card.className='mission-card'+(done?' done':'');
+  var h=document.createElement('h4');
+  h.textContent=icon+' '+title;card.appendChild(h);
+  if(desc){var p=document.createElement('p');p.textContent=desc;card.appendChild(p);}
+  var track=document.createElement('div');track.className='progress-track';
+  var fill=document.createElement('div');fill.className='progress-fill';
+  fill.style.width=Math.min(100,progress/goal*100)+'%';
+  track.appendChild(fill);card.appendChild(track);
+  var row=document.createElement('div');row.className='mission-row';
+  var prog=document.createElement('span');prog.className='prog';
+  prog.textContent=fmtNum(Math.min(progress,goal))+' / '+fmtNum(goal);
+  row.appendChild(prog);
+  var btn=document.createElement('button');btn.type='button';
+  if(claimed){
+    btn.className='claim-btn claimed';btn.disabled=true;
+    btn.textContent='✓ Resgatado';
+  }else if(done){
+    btn.className='claim-btn';
+    btn.textContent='Resgatar 🪙 '+fmtNum(reward);
+    btn.addEventListener('click',onClaim);
+  }else{
+    btn.className='claim-btn';btn.disabled=true;
+    btn.textContent='🪙 '+fmtNum(reward);
+  }
+  row.appendChild(btn);
+  card.appendChild(row);
+  return card;
+}
+function renderMissions(){
+  paintCoins();
+  var box=document.getElementById('missionList');
+  box.innerHTML='';
+  MISSIONS.forEach(function(m){
+    box.appendChild(missionCard(m.icon,m.title,m.desc,m.metric(),
+      m.goal,m.reward,!!SAVE.missionsClaimed[m.id],function(){
+        if(SAVE.missionsClaimed[m.id]||m.metric()<m.goal)return;
+        SAVE.missionsClaimed[m.id]=true;
+        SAVE.coins+=m.reward;
+        persistSave();paintCoins();renderMissions();
+        beep(880,0.14,'sine',0.11);beep(1320,0.2,'sine',0.1,0.1);
+      }));
+  });
+}
+var DAILY_DEFS=[
+  {icon:'🏃',title:'Corra 1.000 m sozinho hoje',
+    desc:'Some 1.000 m nas corridas sozinho de hoje.',
+    goal:1000,reward:150,metric:function(){return SAVE.daily.soloDist;}},
+  {icon:'🪙',title:'Pegue 60 moedas hoje',
+    desc:'Cate 60 moedas nas corridas de hoje.',
+    goal:60,reward:120,metric:function(){return SAVE.daily.coins;}},
+  {icon:'🧲',title:'Pegue 3 itens de ajuda hoje',
+    desc:'Suga-moedas, gás, escudo, botas, moedas em dobro ou asa.',
+    goal:3,reward:100,metric:function(){return SAVE.daily.items;}},
+  {icon:'👥',title:'Corra em sala hoje',
+    desc:'Termine 1 corrida em sala com código hoje.',
+    goal:1,reward:150,metric:function(){return SAVE.daily.roomRaces;}},
+  {icon:'🏆',title:'Chegue a 700 m sozinho hoje',
+    desc:'Numa corrida sozinho de hoje, passe dos 700 m.',
+    goal:700,reward:180,metric:function(){return SAVE.daily.bestSolo;}}
+];
+function dailyDef(){
+  var d=new Date();
+  var dayNum=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),
+    d.getDate())/86400000);
+  return DAILY_DEFS[((dayNum%DAILY_DEFS.length)+DAILY_DEFS.length)%
+    DAILY_DEFS.length];
+}
+function renderDaily(){
+  ensureDaily();paintCoins();
+  var def=dailyDef();
+  var box=document.getElementById('dailyBox');
+  box.innerHTML='';
+  var hero=document.createElement('div');hero.className='daily-hero';
+  hero.innerHTML='<div class="big">'+def.icon+'</div>';
+  var h=document.createElement('h3');h.textContent=def.title;
+  hero.appendChild(h);
+  box.appendChild(hero);
+  box.appendChild(missionCard(def.icon,'Progresso de hoje','',
+    def.metric(),def.goal,def.reward,SAVE.daily.claimed,function(){
+      if(SAVE.daily.claimed||def.metric()<def.goal)return;
+      SAVE.daily.claimed=true;
+      SAVE.coins+=def.reward;
+      persistSave();paintCoins();renderDaily();
+      beep(880,0.14,'sine',0.11);beep(1320,0.2,'sine',0.1,0.1);
+    }));
+}
+
+/* ---------- nome e som ---------- */
+function setPlayerName(name,fromEl){
+  name=(name||'').trim().slice(0,18);
+  SAVE.name=name;persistSave();
+  ['playerName','configName','rankName'].forEach(function(id){
+    var el=document.getElementById(id);
+    if(el&&el!==fromEl)el.value=name;
+  });
+  var row=document.getElementById('rankNameRow');
+  if(row)row.hidden=!!name;
+}
+['playerName','configName','rankName'].forEach(function(id){
+  var el=document.getElementById(id);
+  if(el)el.addEventListener('input',function(){
+    setPlayerName(el.value,el);
+  });
+});
+document.getElementById('rankNameBtn').addEventListener('click',function(){
+  var el=document.getElementById('rankName');
+  setPlayerName(el.value,el);
+  if(SAVE.name){
+    publishSoloRecord();
+    renderRanking();
+  }
+});
+function setSound(on){
+  G.sound=!!on;
+  SAVE.sound=G.sound;persistSave();
+  document.getElementById('soundBtn').textContent=G.sound?'🔊':'🔇';
+  paintConfig();
+  if(G.sound)beep(880,0.1,'sine',0.09);
+}
+function paintConfig(){
+  var on=document.getElementById('soundOnBtn');
+  var off=document.getElementById('soundOffBtn');
+  if(on)on.className=G.sound?'on':'';
+  if(off)off.className=G.sound?'':'on';
+  var cn=document.getElementById('configName');
+  if(cn&&document.activeElement!==cn)cn.value=SAVE.name||'';
+}
+document.getElementById('soundOnBtn').addEventListener('click',
+  function(){setSound(true);});
+document.getElementById('soundOffBtn').addEventListener('click',
+  function(){setSound(false);});
+
+/* ---------- crédito das corridas: moedas, missões, recorde ----------
+   As moedas pegas somam ao saldo ao terminar a corrida (sozinho ou
+   na sala). Distância e moedas também alimentam missões e o desafio
+   do dia, sem contar duas vezes. */
+function beginRunTrack(roomRace){
+  runTrack={active:true,room:!!roomRace,distCredited:0,coinsCredited:0,
+    balanceDone:false};
+  paintTutorial();
+}
+function creditRun(final){
+  if(!SAVE||!runTrack.active||G.spectator)return;
+  ensureDaily();
+  var dDist=Math.max(0,G.distance-runTrack.distCredited);
+  var dCoins=Math.max(0,G.coinCount-runTrack.coinsCredited);
+  runTrack.distCredited=G.distance;
+  runTrack.coinsCredited=G.coinCount;
+  SAVE.stats.totalDist+=dDist;
+  SAVE.stats.coinsCollected+=dCoins;
+  SAVE.daily.coins+=dCoins;
+  if(!runTrack.room){
+    SAVE.stats.soloDist+=dDist;
+    SAVE.daily.soloDist+=dDist;
+    if(G.distance>SAVE.stats.bestSolo)
+      SAVE.stats.bestSolo=Math.floor(G.distance);
+    if(G.distance>SAVE.daily.bestSolo)
+      SAVE.daily.bestSolo=Math.floor(G.distance);
+  }
+  if(final&&!runTrack.balanceDone){
+    runTrack.balanceDone=true;
+    SAVE.coins+=G.coinCount;
+    if(runTrack.room){
+      if(G.distance>0){SAVE.stats.roomRaces++;SAVE.daily.roomRaces++;}
+    }else{
+      SAVE.stats.soloRuns++;
+      SAVE.tutorialSeen=true;
+      paintTutorial();
+      publishSoloRecord();
+    }
+    runTrack.active=false;
+  }
+  persistSave();paintCoins();
+}
+function noteItemPickup(){
+  if(!SAVE||G.spectator)return;
+  ensureDaily();
+  SAVE.stats.itemsUsed++;
+  SAVE.daily.items++;
+  persistSave();
+}
+function paintTutorial(){
+  var show=SAVE&&!SAVE.tutorialSeen&&mode==='game'&&!G.roomRace&&
+    !G.spectator;
+  document.body.classList.toggle('tutorial',!!show);
+}
+
+/* ---------- ranking geral da corrida sozinho ----------
+   Mesmo canal público da sala: cada aparelho publica o seu recorde
+   (nome + maior distância sozinho) guardado no servidor de
+   mensagens, e quem abre o ranking lê o de todo mundo. Sem recorde
+   nenhum, a tela mostra o estado vazio — nada de nome inventado. */
+var RANK_TOPIC='arqueiros-trilha/v1/ranking-solo';
+var rankClient=null,rankRecords={},rankConnected=false,rankOpenedAt=0;
+function rankRecordMsg(){
+  return {kind:'soloRecord',id:SAVE.playerId,name:SAVE.name,
+    dist:Math.floor(SAVE.stats.bestSolo),
+    coins:SAVE.stats.coinsCollected,at:Date.now()};
+}
+function publishSoloRecord(){
+  if(!SAVE||!SAVE.name||SAVE.stats.bestSolo<=0)return;
+  var topic=RANK_TOPIC+'/'+SAVE.playerId;
+  if(rankClient&&rankConnected){
+    rankClient.publish(rankRecordMsg(),topic,true);
+    return;
+  }
+  var temp=mqttRoomClient([topic],topic,null,function(){},
+    function(status){
+      if(status==='connected'){
+        temp.publish(rankRecordMsg(),topic,true);
+        setTimeout(function(){temp.close();},2500);
+      }
+    });
+  setTimeout(function(){temp.close();},12000);
+}
+function openRanking(){
+  rankOpenedAt=Date.now();
+  var row=document.getElementById('rankNameRow');
+  row.hidden=!!SAVE.name;
+  var rn=document.getElementById('rankName');
+  if(rn)rn.value=SAVE.name||'';
+  renderRanking();
+  if(rankClient)return;
+  rankConnected=false;
+  rankClient=mqttRoomClient([RANK_TOPIC+'/+'],RANK_TOPIC,null,
+    function(msg){
+      if(!msg||msg.kind!=='soloRecord')return;
+      var dist=Math.floor(+msg.dist||0);
+      var name=String(msg.name||'').trim().slice(0,18);
+      if(!msg.id||!name||dist<=0||dist>50000)return;
+      var old=rankRecords[msg.id];
+      if(!old||dist>old.dist)
+        rankRecords[msg.id]={id:msg.id,name:name,dist:dist};
+      renderRanking();
+    },
+    function(status){
+      rankConnected=status==='connected';
+      if(rankConnected)publishSoloRecord();
+      renderRanking();
+    });
+}
+function closeRanking(){
+  if(rankClient){rankClient.close();rankClient=null;}
+  rankConnected=false;
+}
+function renderRanking(){
+  var status=document.getElementById('rankStatus');
+  var body=document.getElementById('rankBody');
+  if(!status||!body)return;
+  var entries=Object.keys(rankRecords).map(function(id){
+    return rankRecords[id];
+  });
+  if(SAVE.name&&SAVE.stats.bestSolo>0&&
+     !entries.some(function(e){return e.id===SAVE.playerId;}))
+    entries.push({id:SAVE.playerId,name:SAVE.name,
+      dist:Math.floor(SAVE.stats.bestSolo)});
+  entries.sort(function(a,b){return b.dist-a.dist;});
+  entries.forEach(function(e,i){
+    e.pos=(i>0&&e.dist===entries[i-1].dist)?entries[i-1].pos:i+1;
+  });
+  status.textContent=rankConnected?'':'Conectando…';
+  body.innerHTML='';
+  if(!entries.length){
+    var empty=document.createElement('div');empty.className='rank-empty';
+    empty.textContent=rankConnected?
+      'Ninguém registrou recorde ainda.':'Buscando recordes…';
+    body.appendChild(empty);
+    return;
+  }
+  var medals={1:'🥇',2:'🥈',3:'🥉'};
+  var podium=document.createElement('div');podium.className='rank-podium';
+  [2,1,3].forEach(function(pos){
+    entries.forEach(function(e){
+      if(e.pos!==pos)return;
+      var step=document.createElement('div');
+      step.className='rank-step p'+pos;
+      var medal=document.createElement('span');medal.className='medal';
+      medal.textContent=medals[pos];
+      var nm=document.createElement('span');nm.className='rname';
+      nm.textContent=e.name+(e.id===SAVE.playerId?' (você)':'');
+      var ds=document.createElement('span');ds.className='rdist';
+      ds.textContent=fmtNum(e.dist)+' m';
+      step.appendChild(medal);step.appendChild(nm);step.appendChild(ds);
+      podium.appendChild(step);
+    });
+  });
+  body.appendChild(podium);
+  var list=document.createElement('ol');list.className='rank-list';
+  entries.forEach(function(e){
+    var li=document.createElement('li');
+    if(e.id===SAVE.playerId)li.className='me';
+    var pos=document.createElement('span');pos.className='pos';
+    pos.textContent=e.pos+'º';
+    var nm=document.createElement('span');nm.className='nm';
+    nm.textContent=e.name+(e.id===SAVE.playerId?' (você)':'');
+    var ds=document.createElement('span');
+    ds.textContent=fmtNum(e.dist)+' m';
+    li.appendChild(pos);li.appendChild(nm);li.appendChild(ds);
+    list.appendChild(li);
+  });
+  body.appendChild(list);
+}
+
+/* ---------- partida: carrega o salvo e pinta o menu ---------- */
+loadSave();
+G.sound=SAVE.sound!==false;
+document.getElementById('soundBtn').textContent=G.sound?'🔊':'🔇';
+setPlayerName(SAVE.name||'');
+paintCoins();
+paintConfig();
+showShopTab('skins');
+
 resize();
 refresh();
 showGender();
@@ -8066,6 +9491,11 @@ function loop(){
          !G.spectator&&!room.active&&
          !(typeof spec!=='undefined'&&spec.active)))
       hidePauseCard();
+    /* idem o cartão de morte: só morto na corrida sozinho */
+    if(!(mode==='game'&&G.state==='dead'&&G.dead&&!G.roomRace&&
+         !G.spectator&&!room.active&&
+         !(typeof spec!=='undefined'&&spec.active)))
+      hideDeathCard();
     lastLoopAt=Date.now();
     var realDt=clock.getDelta();
     var dt=Math.min(realDt,0.12);
