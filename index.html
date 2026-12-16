@@ -356,9 +356,17 @@
     background:rgba(15,39,71,.5);color:#fff;font-size:24px;font-weight:900;
     box-shadow:0 4px 14px rgba(10,25,45,.35);backdrop-filter:blur(2px)}
   .pad button:active{background:rgba(245,185,13,.85);color:#3a2a00}
-  #pauseCard{position:absolute;inset:0;display:grid;place-items:center;
-    background:rgba(10,25,45,.45);pointer-events:auto}
-  #pauseCard[hidden]{display:none}
+  /* o cartao de pausa nasce escondido e SO aparece com a classe
+     solo-pausado no corpo (posta apenas ao pausar a corrida
+     sozinho e retirada em qualquer transicao de modo, inclusive
+     quando a classe do corpo e trocada inteira): mesmo que um
+     estado antigo deixe o cartao "aberto" por dentro, ele nao
+     aparece em sala, no telao nem no teste do telao */
+  #pauseCard{position:absolute;inset:0;display:none!important;
+    place-items:center;background:rgba(10,25,45,.45);pointer-events:auto}
+  body.game.solo-paused:not(.room-race):not(.spec) #pauseCard{
+    display:grid!important}
+  #pauseCard[hidden]{display:none!important}
   .pause-box{background:#fff;border-radius:22px;padding:22px;width:min(320px,86vw);
     text-align:center;box-shadow:0 18px 50px rgba(10,25,45,.45)}
   .pause-box h2{margin:0 0 4px;color:var(--navy);font-size:24px}
@@ -513,6 +521,9 @@
   body.spec #roomHud,body.spec #roomStandings,body.spec #topMedal,
   body.spec .pad,body.spec #pauseBtn,body.spec #quitRoomBtn,
   body.spec .hud-stats,body.spec #effects,body.spec #loading{display:none!important}
+  /* o cartao "Corrida pausada" e so da corrida sozinho: em sala e no
+     telao ele nao aparece nunca, mesmo se um estado antigo vazar */
+  body.room-race #pauseCard,body.spec #pauseCard{display:none!important}
   /* pódio do telão: bem grande, classificação completa rolável */
   .spec-final-inner{max-width:980px;margin:0 auto;text-align:center}
   .spec-final-inner h2{font-size:clamp(34px,6vw,64px);margin:4px 0 2px}
@@ -3360,7 +3371,7 @@ DANGER_ORDER.forEach(function(type){
 });
 
 var G={
-  state:'idle', /* countdown | running | paused */
+  state:'idle',stateBeforePause:null, /* countdown | running | paused */
   distance:0,coinCount:0,lane:0,playerX:0,playerY:0,vy:0,
   laneFromX:0,laneToX:0,laneT:0,laneDur:0,laneLockUntil:0,lanePending:0,
   sliding:0,slideBlend:0,runPhase:0,stumble:0,invuln:0,shake:0,
@@ -3968,6 +3979,24 @@ function pickupItem(type){
   updateFxHud();
 }
 
+/* Fecha o cartao "Corrida pausada" e limpa o estado de pausa do
+   solo. Chamada em TODA transicao de modo (sair do solo, voltar ao
+   visual, criar/entrar em sala, virar espectador, entrar no telao,
+   comecar corrida, correr de novo, sair da sala e podio): sem isso,
+   pausar sozinho e sair deixava o cartao "aberto" por dentro — ele
+   sumia no lobby so porque o HUD inteiro some, e reaparecia preso
+   por cima do telao, onde nenhum botao dele funcionava. */
+function hidePauseCard(){
+  pauseCard.hidden=true;
+  document.body.classList.remove('solo-paused');
+}
+function clearPauseState(){
+  hidePauseCard();
+  if(G.state==='paused')G.state='idle';
+  G.stateBeforePause=null;
+  var b=document.getElementById('pauseBtn');
+  if(b)b.textContent='⏸ Pausar';
+}
 function resetRace(seed){
   G.seed=(seed==null?Math.floor(Math.random()*2147483646)+1:seed)>>>0;
   G.plan=makeTrackPlanner(G.seed,G.roomRace);
@@ -4001,6 +4030,7 @@ function resetRace(seed){
   updateFxHud();
 }
 function startCountdown(opts){
+  clearPauseState();
   opts=opts||{};
   /* sala ou sozinho se decide ANTES de montar a trilha: o plano de
      itens (mais cedo na sala) já nasce certo desde o primeiro item */
@@ -4015,7 +4045,7 @@ function startCountdown(opts){
   G.lastCount=Math.ceil(G.countT)+1;
   countdownEl.textContent=String(Math.max(1,Math.ceil(G.countT)));
   countdownEl.hidden=false;
-  pauseCard.hidden=true;
+  clearPauseState();
   document.getElementById('finalCard').hidden=true;
   document.getElementById('pauseBtn').textContent='⏸ Pausar';
   document.getElementById('pauseBtn').style.display=G.roomRace?'none':'';
@@ -4025,7 +4055,13 @@ function startCountdown(opts){
 
 var savedCustom=null;
 function enterGame(opts){
+  clearPauseState();
   if(!current)return;
+  /* nenhuma entrada na trilha (solo, sala, correr de novo ou telao)
+     herda pausa nem numero de contagem da corrida anterior; quem
+     corre de verdade mostra a contagem de novo no startCountdown */
+  clearPauseState();
+  countdownEl.hidden=true;
   clearPose();
   if(mode==='game'&&opts&&opts.spectator){
     /* telão entrando de novo na mesma tela, sem sair da trilha */
@@ -4092,11 +4128,14 @@ function enterGame(opts){
   beep(660,0.12,'sine',0.08);
 }
 function exitGame(){
+  clearPauseState();
   if(mode!=='game')return;
   mode='custom';
   G.state='idle';
   G.spectator=false;G.specFF=false;
   G.roomRace=false;G.raceDuration=0;G.raceStartAt=0;G.raceEndAt=0;
+  clearPauseState();
+  countdownEl.hidden=true;
   document.getElementById('finalCard').hidden=true;
   document.getElementById('pauseBtn').style.display='';
   document.getElementById('quitRoomBtn').style.display='none';
@@ -4186,19 +4225,33 @@ soundBtn.addEventListener('click',function(){
   if(G.sound)beep(880,0.1,'sine',0.09);
 });
 function setPaused(paused){
-  if(mode!=='game'||G.roomRace)return; /* em sala ninguém pausa os outros */
-  if(paused&&(G.state==='running'||G.state==='countdown')){
+  if(!paused){
+    /* fechar fecha sempre, em qualquer modo: o cartao nunca fica
+       preso na tela; retomar a corrida so vale no solo pausado */
+    hidePauseCard();
+    document.getElementById('pauseBtn').textContent='⏸ Pausar';
+    if(mode==='game'&&!G.roomRace&&!G.spectator&&G.state==='paused'&&
+       !(typeof room!=='undefined'&&room.active)&&
+       !(typeof spec!=='undefined'&&spec.active))
+      G.state=G.stateBeforePause||'running';
+    G.stateBeforePause=null;
+    return;
+  }
+  /* em sala e no telao ninguem pausa: o cartao e so do solo —
+     vale tambem na espera do dono assistindo e no teste do telao,
+     onde a corrida da sala ainda nem entrou na trilha */
+  if(mode!=='game'||G.roomRace||G.spectator)return;
+  if(typeof room!=='undefined'&&room.active)return;
+  if(typeof spec!=='undefined'&&spec.active)return;
+  if(G.state==='running'||G.state==='countdown'){
     G.stateBeforePause=G.state;
     G.state='paused';
     document.getElementById('pauseInfo').textContent=
       'Você correu '+Math.floor(G.distance)+' m e pegou '+G.coinCount+
       (G.coinCount===1?' moeda.':' moedas.');
     pauseCard.hidden=false;
+    document.body.classList.add('solo-paused');
     document.getElementById('pauseBtn').textContent='▶ Continuar';
-  }else if(!paused&&G.state==='paused'){
-    G.state=G.stateBeforePause||'running';
-    pauseCard.hidden=true;
-    document.getElementById('pauseBtn').textContent='⏸ Pausar';
   }
 }
 document.getElementById('pauseBtn').addEventListener('click',function(){
@@ -4206,11 +4259,15 @@ document.getElementById('pauseBtn').addEventListener('click',function(){
 });
 document.getElementById('resumeBtn').addEventListener('click',function(){setPaused(false);});
 document.getElementById('restartBtn').addEventListener('click',function(){
-  pauseCard.hidden=true;startCountdown();
+  if(G.roomRace||G.spectator){clearPauseState();return;}
+  clearPauseState();startCountdown();
 });
 document.getElementById('quitBtn').addEventListener('click',exitGame);
 window.addEventListener('keydown',function(e){
   if(mode!=='game')return;
+  var t=e.target;
+  if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||
+     t.tagName==='SELECT'||t.isContentEditable))return;
   var k=e.key;
   if(k==='ArrowLeft'||k==='a'||k==='A'){moveLane(-1);e.preventDefault();}
   else if(k==='ArrowRight'||k==='d'||k==='D'){moveLane(1);e.preventDefault();}
@@ -4677,6 +4734,7 @@ function newRoomCode(){
   return String(Math.floor(100000+Math.random()*900000));
 }
 function createRoom(asSpec){
+  clearPauseState();
   if(typeof spec!=='undefined'&&spec.active)return;
   var name=validName();if(!name)return;
   room.active=true;room.host=true;room.hostSpec=!!asSpec;
@@ -4699,6 +4757,7 @@ function createRoom(asSpec){
   if(room.hostSpec)activateHostSpec();
 }
 function joinRoom(){
+  clearPauseState();
   if(typeof spec!=='undefined'&&spec.active)return;
   var name=validName();if(!name)return;
   var raw=document.getElementById('roomCodeInput').value;
@@ -4723,6 +4782,7 @@ function joinRoom(){
      nos primeiros segundos não expulsam quem está entrando */
 }
 function leaveRoom(message,exitRace){
+  clearPauseState();
   clearTimeout(room.enterTimer);clearTimeout(room.finishTimer);
   clearTimeout(room.hostSpecStartTimer);
   clearTimeout(room.hostSpecFinishTimer);
@@ -4860,6 +4920,7 @@ function renderRoomHud(){
   });
 }
 function showFinal(standings,provisional){
+  clearPauseState();
   assignPositions(standings); /* empate total divide a posição */
   room.finalStandings=standings;
   room.atFinal=true;
@@ -5014,6 +5075,7 @@ function hostFinishIfReady(force){
   }
 }
 function startRoomRace(){
+  clearPauseState();
   if(!room.host)return;
   if(room.phase==='starting'||room.phase==='racing')return;
   if(room.phase==='checking')room.phase='lobby';
@@ -5367,6 +5429,7 @@ function onRoomMessage(msg){
   }
 }
 function addTestRunners(){
+  clearPauseState();
   if(!room.host)return;
   var names=['Teste Ana','Teste Beto','Teste Clara','Teste Davi',
     'Teste Elisa','Teste Fábio'];
@@ -6129,6 +6192,7 @@ function setSpecStatus(text){
   specEl('specWaitStatus').textContent=text;
 }
 function showSpecSection(name){
+  hidePauseCard();
   specEl('specOverlay').hidden=false;
   specEl('specWaiting').hidden=name!=='waiting';
   specEl('specHud').hidden=name!=='hud';
@@ -6215,6 +6279,7 @@ function showSpecBanner(text){
   spec.bannerUntil=Date.now()+2600;
 }
 function showSpecFinal(entries){
+  clearPauseState();
   assignPositions(entries);
   spec.entries=entries;
   var podium=specEl('specPodium');
@@ -6412,6 +6477,8 @@ function enterSpecRace(){
   spec.raceShownAt=Date.now();
   if(!spec.savedS)spec.savedS=JSON.parse(JSON.stringify(S));
   enterGame({spectator:true});
+  clearPauseState();
+  countdownEl.hidden=true;
   G.spectator=true;
   G.roomRace=true; /* itens mais cedo, igual à sala */
   resetRace(spec.seed);
@@ -6714,6 +6781,7 @@ function startSpecTimer(){
   spec.timer=setInterval(specTick,200);
 }
 function joinSpec(){
+  clearPauseState();
   if(room.active){
     setRoomHomeStatus('Você já está numa sala como corredor. Saia da sala para assistir no telão.',true);
     return;
@@ -6725,6 +6793,8 @@ function joinSpec(){
     return;
   }
   resetSpecState();
+  document.body.className='spec';
+  countdownEl.hidden=true;
   spec.active=true;spec.test=false;spec.hostMode=false;spec.code=digits;spec.id=roomUid();
   startSpecTimer();
   spec.duration=120;
@@ -6750,11 +6820,14 @@ function joinSpec(){
    ver a câmera seguindo o líder, a troca de líder, a classificação
    e o pódio. Marcados como teste em tudo. */
 function setupSpecTest(){
+  clearPauseState();
   if(room.active){
     setRoomHomeStatus('Você já está numa sala como corredor. Saia da sala para testar o telão.',true);
     return;
   }
   resetSpecState();
+  document.body.className='spec';
+  countdownEl.hidden=true;
   spec.active=true;spec.test=true;spec.hostMode=false;spec.code='TESTE';spec.duration=30;
   startSpecTimer();
   var names=['Teste Ana','Teste Beto','Teste Clara','Teste Davi',
@@ -6771,6 +6844,8 @@ function setupSpecTest(){
   renderSpecWaiting();
 }
 function startSpecTest(){
+  clearPauseState();
+  countdownEl.hidden=true;
   if(!spec.test)return;
   spec.seed=Math.floor(Math.random()*2147483646)+1;
   /* teste começa na hora do clique; a contagem de largada é da sala
@@ -6817,6 +6892,7 @@ function updateSpecTest(dt){
       lookObj:bot.lookObj},botPose(bot,elapsed)):null});
 }
 function exitSpec(){
+  clearPauseState();
   if(spec.hostMode){
     /* dono assistindo saindo = fechar a sala para todo mundo */
     leaveRoom('',true);
@@ -6849,7 +6925,10 @@ function exitSpec(){
    aparelho — funciona até sem internet, só com corredores de teste.
    Na espera, antes da largada, dá para trocar de papel. */
 function activateHostSpec(){
+  clearPauseState();
   resetSpecState();
+  document.body.className='spec';
+  countdownEl.hidden=true;
   spec.active=true;spec.test=false;spec.hostMode=true;
   spec.code=room.code;spec.id=room.id;
   spec.duration=room.duration;
@@ -6861,6 +6940,7 @@ function activateHostSpec(){
   feedHostSpec(true);
 }
 function cleanupHostSpec(){
+  clearPauseState();
   clearInterval(spec.timer);
   spec.active=false;spec.hostMode=false;spec.test=false;
   spec.phase='idle';spec.entered=false;
@@ -7979,6 +8059,13 @@ var clock=new THREE.Clock();
 function loop(){
   requestAnimationFrame(loop);
   try{
+    /* trava final: o cartao de pausa so pode estar visivel na
+       corrida sozinho pausada; em qualquer outro modo (sala,
+       telao, teste do telao, visual) ele some neste quadro */
+    if(!(mode==='game'&&G.state==='paused'&&!G.roomRace&&
+         !G.spectator&&!room.active&&
+         !(typeof spec!=='undefined'&&spec.active)))
+      hidePauseCard();
     lastLoopAt=Date.now();
     var realDt=clock.getDelta();
     var dt=Math.min(realDt,0.12);
