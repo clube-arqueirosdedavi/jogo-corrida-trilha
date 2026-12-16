@@ -148,6 +148,17 @@
   }
   #runBtn small{display:block;font-size:13px;font-weight:700;opacity:.92;margin-top:3px}
   #runBtn:active{transform:translateY(1px)}
+  /* ---------- sensibilidade do toque ---------- */
+  .sens-card{border:2px solid var(--line);border-radius:18px;padding:12px 14px;
+    margin:0 0 14px;background:#fff}
+  .sens-label{display:block;font-size:15px;font-weight:900;color:var(--navy);margin:0 0 8px}
+  .sens-row{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .sens-row button{border:2px solid var(--line);background:var(--soft);color:var(--navy);
+    border-radius:12px;font-weight:900;font-size:15px;padding:10px 4px;min-height:46px}
+  .sens-row button.on{border-color:var(--navy);background:var(--yellow);color:#3a2a00}
+  .sens-hint{margin:8px 0 0;font-size:12.5px;line-height:1.4;color:var(--muted)}
+  .pause-sens{margin:0 0 4px;text-align:left}
+  .pause-box .sens-row button{display:block;width:auto;margin-top:0;padding:10px 4px;font-size:15px}
   /* ---------- sala com código ---------- */
   .room-card{border:2px solid var(--line);border-radius:18px;padding:14px;margin:0 0 14px;background:var(--soft)}
   .room-card h2{margin:0 0 4px;font-size:19px;color:var(--navy)}
@@ -610,6 +621,14 @@
         <div class="pause-box">
           <h2>Corrida pausada</h2>
           <p id="pauseInfo"></p>
+          <div class="pause-sens">
+            <span class="sens-label">👆 Sensibilidade do toque</span>
+            <div class="sens-row" role="group" aria-label="Sensibilidade do toque">
+              <button type="button" data-sens="baixa" aria-pressed="false">Baixa</button>
+              <button type="button" data-sens="media" aria-pressed="true">Média</button>
+              <button type="button" data-sens="alta" aria-pressed="false">Alta</button>
+            </div>
+          </div>
           <button type="button" id="resumeBtn">▶ Continuar correndo</button>
           <button type="button" id="restartBtn">↺ Recomeçar a corrida</button>
           <button type="button" id="quitBtn">← Voltar ao visual</button>
@@ -644,6 +663,15 @@
     <button type="button" id="runBtn">🏃 Correr na trilha
       <small>Quem corre é o avatar do jeitinho que você montou aqui</small>
     </button>
+    <section class="sens-card" aria-label="Sensibilidade do toque">
+      <span class="sens-label">👆 Sensibilidade do toque</span>
+      <div class="sens-row" role="group" aria-label="Sensibilidade do toque">
+        <button type="button" data-sens="baixa" aria-pressed="false">Baixa</button>
+        <button type="button" data-sens="media" aria-pressed="true">Média</button>
+        <button type="button" data-sens="alta" aria-pressed="false">Alta</button>
+      </div>
+      <p class="sens-hint">Baixa pede um arrasto maior para trocar de via, pular ou deslizar; alta pede um arrasto menor. Vale correndo sozinho e na sala.</p>
+    </section>
     <section class="room-card" aria-label="Corrida em sala">
       <div id="roomHome">
         <h2>👥 Corrida em sala</h2>
@@ -2190,23 +2218,96 @@ viewBtns.forEach(function(b){
     viewBtns.forEach(function(x){x.className=x===b?'on':'';});
   });
 });
+/* ---------- sensibilidade do toque ----------
+   Preferência de controle de cada aparelho: só muda a distância
+   mínima do arrasto para o gesto valer (trocar de via, pular ou
+   deslizar). Não muda velocidade, distância nem pontuação, então
+   não dá vantagem na sala. O padrão é Média, já pedindo um arrasto
+   bem maior que os 26 px de antes, que disparavam com qualquer
+   tremida do dedo. A escolha fica salva neste aparelho. */
+var SENSITIVITY={baixa:{px:56},media:{px:40},alta:{px:24}};
+var sensLevel='media';
+try{
+  var savedSens=window.localStorage.getItem('arqueiros-sensibilidade-toque');
+  if(savedSens&&SENSITIVITY[savedSens])sensLevel=savedSens;
+}catch(e){/* sem armazenamento, vale a Média nesta sessão */}
+function paintSensitivity(){
+  document.querySelectorAll('[data-sens]').forEach(function(b){
+    var on=b.getAttribute('data-sens')===sensLevel;
+    b.className=on?'on':'';
+    b.setAttribute('aria-pressed',on?'true':'false');
+  });
+}
+function setSensitivity(level){
+  if(!SENSITIVITY[level])return;
+  sensLevel=level;
+  try{window.localStorage.setItem('arqueiros-sensibilidade-toque',level);}
+  catch(e){/* a escolha vale ao menos enquanto a página estiver aberta */}
+  paintSensitivity();
+}
+document.querySelectorAll('[data-sens]').forEach(function(b){
+  b.addEventListener('click',function(){
+    setSensitivity(b.getAttribute('data-sens'));
+  });
+});
+paintSensitivity();
+/* Um gesto, uma ação: um arrasto longo ou tremido na mesma direção
+   troca de via uma vez só — para atravessar as três vias é preciso
+   levantar o dedo e arrastar de novo, passando pela via do meio.
+   A única exceção é um arrasto claro de volta, na direção oposta,
+   depois de uma pequena trava de tempo: aí vale a ação contrária
+   (voltar de via, ou deslizar logo depois de pular). */
+function newSwipe(x,y){
+  return {x0:x,y0:y,action:null,extremeX:x,extremeY:y,at:0};
+}
+function swipeStep(sw,x,y,now){
+  var th=SENSITIVITY[sensLevel].px;
+  if(!sw.action){
+    var dx=x-sw.x0,dy=y-sw.y0;
+    var adx=Math.abs(dx),ady=Math.abs(dy);
+    var max=Math.max(adx,ady),min=Math.min(adx,ady);
+    /* arrasto curto demais, ou diagonal sem direção clara: espera */
+    if(max<th||(max<min*1.15&&max<th*1.7))return null;
+    sw.action=adx>=ady?{axis:'x',dir:dx>0?1:-1}
+                      :{axis:'y',dir:dy>0?1:-1};
+    sw.extremeX=x;sw.extremeY=y;sw.at=now;
+    return sw.action;
+  }
+  var a=sw.action;
+  if(a.axis==='x'){
+    if((x-sw.extremeX)*a.dir>0)sw.extremeX=x;
+    if((sw.extremeX-x)*a.dir>=th&&now-sw.at>=LANE_LOCK_MS){
+      sw.action={axis:'x',dir:-a.dir};sw.extremeX=x;sw.at=now;
+      return sw.action;
+    }
+  }else{
+    if((y-sw.extremeY)*a.dir>0)sw.extremeY=y;
+    if((sw.extremeY-y)*a.dir>=th&&now-sw.at>=LANE_LOCK_MS){
+      sw.action={axis:'y',dir:-a.dir};sw.extremeY=y;sw.at=now;
+      return sw.action;
+    }
+  }
+  return null;
+}
+
 var cvs=renderer.domElement;
-var swipeX=0,swipeY=0;
+var swipe=null,dragPointerId=null;
 cvs.addEventListener('pointerdown',function(e){
-  dragging=true;lastX=e.clientX;swipeX=e.clientX;swipeY=e.clientY;
+  if(dragging)return; /* um dedo de cada vez: o segundo não bagunça o gesto */
+  dragging=true;dragPointerId=e.pointerId;lastX=e.clientX;
+  swipe=newSwipe(e.clientX,e.clientY);
   cvs.setPointerCapture(e.pointerId);
 });
 cvs.addEventListener('pointermove',function(e){
-  if(!dragging)return;
+  if(!dragging||e.pointerId!==dragPointerId)return;
   if(mode==='game'){
     /* gesto da corrida: arrastar para o lado troca de pista, para
-       cima pula, para baixo desliza */
-    var dx=e.clientX-swipeX,dy=e.clientY-swipeY;
-    if(Math.max(Math.abs(dx),Math.abs(dy))>26){
-      if(Math.abs(dx)>Math.abs(dy))moveLane(dx>0?1:-1);
-      else if(dy<0)doJump();
+       cima pula, para baixo desliza — uma ação por gesto */
+    var act=swipeStep(swipe,e.clientX,e.clientY,Date.now());
+    if(act){
+      if(act.axis==='x')moveLane(act.dir);
+      else if(act.dir<0)doJump();
       else doSlide();
-      swipeX=e.clientX;swipeY=e.clientY;
     }
     return;
   }
@@ -2214,7 +2315,10 @@ cvs.addEventListener('pointermove',function(e){
   angle+=dx2*0.012;targetAngle=angle;
   viewBtns.forEach(function(x){x.className='';});
 });
-function endDrag(){dragging=false;}
+function endDrag(e){
+  if(e&&dragPointerId!=null&&e.pointerId!==dragPointerId)return;
+  dragging=false;dragPointerId=null;swipe=null;
+}
 cvs.addEventListener('pointerup',endDrag);
 cvs.addEventListener('pointercancel',endDrag);
 
@@ -2404,6 +2508,29 @@ function updatePose(dt){
 var mode='custom';
 var COUNT_DUR=10; /* giro panorâmico de 360° antes da largada */
 var LANES=[-1.6,0,1.6];
+/* Troca de via animada e contínua: o avatar desliza de uma via à
+   outra em ~0,22 s, acelerando e freando suave, sempre passando
+   pelo caminho — de um extremo ao outro ele atravessa a via do
+   meio, sem teleporte. Rápido o bastante para desviar (o jogo
+   continua difícil), mas visível aos olhos. A colisão usa a
+   posição real durante a travessia, igual para todos na sala, e a
+   mesma conta vale para os corredores de teste no telão. */
+var LANE_MOVE_DUR=0.22;
+var LANE_LOCK_MS=140; /* trava curta entre duas trocas de via */
+function stepLaneX(st,currentX,targetX,dt){
+  if(st.laneToX==null||Math.abs(st.laneToX-targetX)>0.001){
+    st.laneFromX=currentX;st.laneToX=targetX;st.laneT=0;
+    st.laneDur=Math.max(0.12,
+      LANE_MOVE_DUR*Math.abs(targetX-currentX)/Math.abs(LANES[1]-LANES[0]));
+  }
+  if(st.laneT<st.laneDur){
+    st.laneT=Math.min(st.laneDur,st.laneT+dt);
+    var p=st.laneT/st.laneDur;
+    var e=p*p*(3-2*p); /* entra e sai suave, sem corte seco */
+    return st.laneFromX+(st.laneToX-st.laneFromX)*e;
+  }
+  return targetX;
+}
 var BIOME_LEN=250; /* cada ambiente dura ~250 m antes de trocar */
 var BIOMES=[
   {id:'mata',   banner:'🌳 Mata verde',
@@ -3235,6 +3362,7 @@ DANGER_ORDER.forEach(function(type){
 var G={
   state:'idle', /* countdown | running | paused */
   distance:0,coinCount:0,lane:0,playerX:0,playerY:0,vy:0,
+  laneFromX:0,laneToX:0,laneT:0,laneDur:0,laneLockUntil:0,lanePending:0,
   sliding:0,slideBlend:0,runPhase:0,stumble:0,invuln:0,shake:0,
   speedMul:1,nextRowAt:0,rowCount:0,countT:0,lastCount:9,
   biomeIdx:-1,bannerT:0,toastT:0,time:0,sound:true,
@@ -3839,6 +3967,8 @@ function resetRace(seed){
   G.plan=makeTrackPlanner(G.seed,G.roomRace);
   G.rowVisualIdx=0;G.flyStartDist=0;G.birdLane=0;G.flyLane=0;
   G.distance=0;G.coinCount=0;G.lane=0;G.playerX=0;G.playerY=0;G.vy=0;
+  G.laneFromX=0;G.laneToX=0;G.laneT=0;G.laneDur=0;
+  G.laneLockUntil=0;G.lanePending=0;
   G.sliding=0;G.slideBlend=0;G.runPhase=0;G.stumble=0;G.invuln=0;G.shake=0;
   G.speedMul=1;G.biomeIdx=-1;G.time=0;
   G.magnetT=0;G.gasT=0;G.gasBlend=0;G.shield=false;G.shieldPop=0;
@@ -4001,8 +4131,17 @@ function exitGame(){
 
 function moveLane(dir){
   if(G.state!=='running')return;
+  var now=Date.now();
+  /* trava curta entre trocas: um comando que chega cedo demais
+     (toque duplo nos botões, tecla repetida) fica guardado e vale
+     assim que a trava abre, em vez de atravessar duas vias num
+     piscar de olhos ou se perder */
+  if(now<G.laneLockUntil){G.lanePending=dir;return;}
   var next=Math.max(-1,Math.min(1,G.lane+dir));
-  if(next!==G.lane){G.lane=next;beep(500,0.06,'sine',0.045);publishProgressSoon();}
+  if(next!==G.lane){
+    G.lane=next;G.lanePending=0;G.laneLockUntil=now+LANE_LOCK_MS;
+    beep(500,0.06,'sine',0.045);publishProgressSoon();
+  }
 }
 function doJump(){
   if(G.state!=='running'||G.flyT>0)return;
@@ -5408,6 +5547,7 @@ function makeTestBot(id,name,lookObj){
 function resetTestBot(bot){
   bot.distance=0;bot.coins=0;bot.speed=0;bot.speedMul=1;bot.elapsed=0;
   bot.lane=0;bot.x=0;bot.y=0;bot.vy=0;bot.st=0;
+  bot.laneFromX=0;bot.laneToX=0;bot.laneT=0;bot.laneDur=0;
   bot.sliding=0;bot.slideBlend=0;bot.stumble=0;bot.invuln=0;
   bot.magnetT=0;bot.gasT=0;bot.gasBlend=0;bot.shield=false;
   bot.bootsT=0;bot.doubleT=0;bot.flyT=0;bot.flyBlend=0;
@@ -5623,7 +5763,9 @@ function updateTestBotStep(bot,track,dt,elapsed){
   }
 
   bot.distance+=bot.speed*dt;
-  bot.x+=(LANES[bot.lane+1]-bot.x)*Math.min(1,dt*11);
+  /* mesma travessia contínua do jogador: mesmo indo de um extremo
+     ao outro, o corredor de teste passa pela via do meio */
+  bot.x=stepLaneX(bot,bot.x,LANES[bot.lane+1],dt);
   if(bot.flyT>bot.landDur){
     bot.flyBlend+=(1-bot.flyBlend)*Math.min(1,dt*4.5);
     var flyY=FLY_Y+Math.sin((elapsed+bot.phase)*3.1)*0.09;
@@ -6092,6 +6234,7 @@ function applySpecDisplay(pose,dt){
   if(pose.dist<spec.display.dist)pose.dist=spec.display.dist;
   spec.display=pose;
   G.playerX=pose.x;G.playerY=pose.y;
+  G.laneFromX=pose.x;G.laneToX=pose.x;G.laneT=0;G.laneDur=0;
   G.vy=dt>0?(pose.y-prevY)/dt:0;
   G.lane=pose.lane|0;
   G.slideBlend=pose.sl||0;
@@ -7159,9 +7302,12 @@ function updateGame(dt,renderIt){
        tropeço desacelera junto */
     G.runPhase+=dt*(4.9+speed*0.64);
     /* pista, pulo, deslize e voo */
+    if(G.lanePending&&Date.now()>=G.laneLockUntil){
+      var pendingDir=G.lanePending;G.lanePending=0;moveLane(pendingDir);
+    }
     var targetX=LANES[G.lane+1];
     var prevX=G.playerX;
-    G.playerX+=(targetX-G.playerX)*Math.min(1,dt*11);
+    G.playerX=stepLaneX(G,G.playerX,targetX,dt);
     G.lateralVel=(G.playerX-prevX)/Math.max(dt,0.001);
     if(G.flyT>G.landDur){
       /* voa por cima da trilha, ainda podendo trocar de pista */
