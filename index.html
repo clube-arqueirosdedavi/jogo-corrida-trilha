@@ -3364,6 +3364,12 @@ var G={
   distance:0,coinCount:0,lane:0,playerX:0,playerY:0,vy:0,
   laneFromX:0,laneToX:0,laneT:0,laneDur:0,laneLockUntil:0,lanePending:0,
   sliding:0,slideBlend:0,runPhase:0,stumble:0,invuln:0,shake:0,
+  /* estado só da animação (não muda física, colisão nem velocidade):
+     inclinação lateral suavizada, tempo de pulo, pouso e saída do
+     deslize — derivado da posição/velocidade, igual no solo, na
+     sala, no telão seguindo o líder e nos corredores de teste */
+  laneAnimSm:0,lastPoseAt:null,wasAir:false,jumpT:9,landT:0,
+  prevSlideBlend:0,slideExitSm:0,slideEntrySm:0,lateralVel:0,
   speedMul:1,nextRowAt:0,rowCount:0,countT:0,lastCount:9,
   biomeIdx:-1,bannerT:0,toastT:0,time:0,sound:true,
   /* itens de ajuda: tempos restantes (podem coexistir) */
@@ -3970,6 +3976,8 @@ function resetRace(seed){
   G.laneFromX=0;G.laneToX=0;G.laneT=0;G.laneDur=0;
   G.laneLockUntil=0;G.lanePending=0;
   G.sliding=0;G.slideBlend=0;G.runPhase=0;G.stumble=0;G.invuln=0;G.shake=0;
+  G.laneAnimSm=0;G.lastPoseAt=null;G.wasAir=false;G.jumpT=9;G.landT=0;
+  G.prevSlideBlend=0;G.slideExitSm=0;G.slideEntrySm=0;G.lateralVel=0;
   G.speedMul=1;G.biomeIdx=-1;G.time=0;
   G.magnetT=0;G.gasT=0;G.gasBlend=0;G.shield=false;G.shieldPop=0;
   G.bootsT=0;G.doubleT=0;G.flyT=0;G.flyBlend=0;G.wasFlying=false;G.landFromY=0;
@@ -4225,15 +4233,49 @@ var ROOM_BROKERS=[
   'wss://broker.emqx.io:8084/mqtt',
   'wss://broker.hivemq.com:8884/mqtt'
 ];
+/* Permanência na sala de espera: quem entrou fica pelo menos
+   30 minutos esperando, com a página aberta, sem digitar o código
+   de novo — mesmo com queda de conexão, oscilação do Wi-Fi ou aba
+   em segundo plano (onde o aparelho espaça os temporizadores).
+   Silêncio curto só marca "caiu" na lista; a vaga continua guardada
+   e a reconexão automática reanuncia a presença com o mesmo
+   identificador, sem duplicar ninguém nem ocupar duas vagas. Só
+   silêncio de 30 minutos (aparelho desligado/fechado) libera a
+   vaga, e só o aviso explícito de quem criou fecha a sala antes. */
+var ROOM_WAIT_KEEP_MS=30*60*1000;
+var ROOM_OFFLINE_MARK_MS=45000;
+var ROOM_SPEC_KEEP_MS=10*60*1000;
+var ROOM_JOIN_SEARCH_MS=60000;
 function roomUid(){
   return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,9);
 }
-/* Cliente MQTT mínimo (só o que a sala usa): conectar, assinar um
-   tópico, publicar e receber mensagens, com reconexão automática. */
+/* Cliente MQTT mínimo (só o que a sala usa): conectar, assinar os
+   tópicos, publicar e receber mensagens, com reconexão automática.
+   Cada aparelho mantém ligação com os DOIS servidores públicos ao
+   mesmo tempo e publica nos dois; as cópias repetidas são
+   descartadas pelo identificador de cada mensagem. Antes era um
+   servidor só, com troca para o outro depois de algumas quedas:
+   quem esperava na sala caía de um servidor, reconectava no outro
+   e nunca mais encontrava quem criou a sala (que continuava no
+   primeiro) — a espera "expulsava" a pessoa e ela tinha que digitar
+   o código de novo. Com os dois ao mesmo tempo, a queda de um
+   servidor, uma oscilação do Wi-Fi ou a aba em segundo plano não
+   separam ninguém: a outra ligação segura a sala e a que caiu
+   volta sozinha, sem a pessoa perceber.
+   Sem mensagem de despedida automática do servidor (will): com
+   duas ligações, a queda de uma avisaria "saiu" mesmo com a outra
+   viva. Sair de verdade continua avisando na hora (botão Sair);
+   quem some sem avisar é percebido pelo silêncio da presença, com
+   prazo longo, sem expulsar quem só perdeu a conexão por um tempo. */
 function mqttRoomClient(topics,willTopic,willPayload,onMessage,onStatus){
   var client={closed:false,connected:false};
-  var ws=null,buffer=new Uint8Array(0),brokerIdx=0,attempts=0;
-  var pingTimer=null,connectTimer=null,reconnectTimer=null;
+  var clientTag=roomUid(),msgSeq=0;
+  var seen={},seenCount=0;
+  var conns=ROOM_BROKERS.map(function(url,idx){
+    return {url:url,idx:idx,ws:null,connected:false,attempts:0,
+      buffer:new Uint8Array(0),pingTimer:null,connectTimer:null,
+      reconnectTimer:null,lastPacketAt:0};
+  });
   var encoder=new TextEncoder(),decoder=new TextDecoder();
   function encStr(str){
     var b=encoder.encode(str),out=new Uint8Array(b.length+2);
@@ -4256,106 +4298,174 @@ function mqttRoomClient(topics,willTopic,willPayload,onMessage,onStatus){
     for(i=0;i<parts.length;i++){out.set(parts[i],off);off+=parts[i].length;}
     return out;
   }
-  function sendRaw(bytes){
-    if(ws&&ws.readyState===1)ws.send(bytes);
+  function anyConnected(){
+    return conns.some(function(c){return c.connected;});
+  }
+  function refreshConnected(){
+    var was=client.connected;
+    client.connected=anyConnected();
+    if(client.connected&&!was)onStatus('connected');
+    else if(!client.connected&&was&&!client.closed)
+      onStatus('disconnected');
   }
   client.publish=function(obj,topic){
-    if(!client.connected)return false;
-    sendRaw(packet(0x30,concat([encStr(topic||topics[0]),
-      encoder.encode(JSON.stringify(obj))])));
-    return true;
+    if(!anyConnected())return false;
+    var copy={},k;
+    for(k in obj)copy[k]=obj[k];
+    copy._m=clientTag+':'+(++msgSeq);
+    var bytes=packet(0x30,concat([encStr(topic||topics[0]),
+      encoder.encode(JSON.stringify(copy))]));
+    var sent=false;
+    conns.forEach(function(c){
+      if(c.connected&&c.ws&&c.ws.readyState===1){
+        try{c.ws.send(bytes);sent=true;}catch(e){/* outra ligação segura */}
+      }
+    });
+    return sent;
   };
-  function handlePacket(type,flags,body){
-    if(type===2){ /* conectado: assina o tópico da sala */
-      client.connected=true;attempts=0;
+  function handlePacket(c,type,flags,body){
+    c.lastPacketAt=Date.now();
+    if(type===2){ /* conectado: assina os tópicos da sala */
+      c.connected=true;c.attempts=0;
       topics.forEach(function(t,i){
-        sendRaw(packet(0x82,concat([new Uint8Array([0,i+1]),
-          encStr(t),new Uint8Array([0])])));
+        if(c.ws&&c.ws.readyState===1)
+          c.ws.send(packet(0x82,concat([new Uint8Array([0,i+1]),
+            encStr(t),new Uint8Array([0])])));
       });
-      onStatus('connected');
+      refreshConnected();
     }else if(type===3&&body.length>=2){
       var topicLen=(body[0]<<8)|body[1];
       var off=2+topicLen;
       if((flags>>1&3)>0)off+=2; /* id do pacote em QoS 1/2 */
       if(off>body.length)return;
-      try{onMessage(JSON.parse(decoder.decode(body.subarray(off))));}
-      catch(e){/* mensagem estranha no tópico: ignora */}
+      var msg;
+      try{msg=JSON.parse(decoder.decode(body.subarray(off)));}
+      catch(e){return;} /* mensagem estranha no tópico: ignora */
+      /* a mesma mensagem chega pelos dois servidores: vale a
+         primeira cópia, a outra é descartada aqui */
+      if(msg&&msg._m){
+        if(seen[msg._m])return;
+        seen[msg._m]=Date.now();seenCount++;
+        if(seenCount>600){
+          var cutoff=Date.now()-120000;
+          Object.keys(seen).forEach(function(id){
+            if(seen[id]<cutoff)delete seen[id];
+          });
+          seenCount=Object.keys(seen).length;
+        }
+        delete msg._m;
+      }
+      onMessage(msg);
     }
   }
-  function feed(data){
-    var merged=new Uint8Array(buffer.length+data.length);
-    merged.set(buffer,0);merged.set(data,buffer.length);buffer=merged;
-    while(buffer.length>=2){
+  function feed(c,data){
+    var merged=new Uint8Array(c.buffer.length+data.length);
+    merged.set(c.buffer,0);merged.set(data,c.buffer.length);
+    c.buffer=merged;
+    while(c.buffer.length>=2){
       var pos=1,len=0,mult=1,digit=0;
       do{
-        if(pos>=buffer.length)return;
-        digit=buffer[pos++];len+=(digit&127)*mult;mult*=128;
+        if(pos>=c.buffer.length)return;
+        digit=c.buffer[pos++];len+=(digit&127)*mult;mult*=128;
       }while(digit&128);
-      if(buffer.length<pos+len)return;
-      var type=buffer[0]>>4,flags=buffer[0]&15;
-      var body=buffer.subarray(pos,pos+len);
-      buffer=buffer.subarray(pos+len);
-      handlePacket(type,flags,body);
+      if(c.buffer.length<pos+len)return;
+      var type=c.buffer[0]>>4,flags=c.buffer[0]&15;
+      var body=c.buffer.subarray(pos,pos+len);
+      c.buffer=c.buffer.subarray(pos+len);
+      handlePacket(c,type,flags,body);
     }
   }
-  function scheduleReconnect(){
+  function scheduleReconnect(c){
     if(client.closed)return;
-    client.connected=false;
-    onStatus('disconnected');
-    attempts++;
-    if(attempts>3)brokerIdx=(brokerIdx+1)%ROOM_BROKERS.length;
-    reconnectTimer=setTimeout(connect,Math.min(6000,1200*attempts));
+    c.connected=false;
+    refreshConnected();
+    c.attempts++;
+    /* volta rápido nas primeiras tentativas e nunca desiste nem
+       troca de servidor: os dois são tentados sempre, então quem
+       espera continua na sala por quanto tempo for preciso */
+    var delay=Math.min(5000,700*c.attempts)+Math.random()*500;
+    clearTimeout(c.reconnectTimer);
+    c.reconnectTimer=setTimeout(function(){connect(c);},delay);
   }
-  function connect(){
+  function connect(c){
     if(client.closed)return;
-    onStatus('connecting');
-    buffer=new Uint8Array(0);
-    try{ws=new WebSocket(ROOM_BROKERS[brokerIdx],'mqtt');}
-    catch(e){scheduleReconnect();return;}
+    c.buffer=new Uint8Array(0);
+    var ws;
+    try{ws=new WebSocket(c.url,'mqtt');}
+    catch(e){scheduleReconnect(c);return;}
+    c.ws=ws;
     ws.binaryType='arraybuffer';
-    connectTimer=setTimeout(function(){
-      if(!client.connected&&ws){try{ws.close();}catch(e){}}
-    },8000);
+    clearTimeout(c.connectTimer);
+    c.connectTimer=setTimeout(function(){
+      if(!c.connected&&c.ws===ws){try{ws.close();}catch(e){}}
+    },9000);
     ws.onopen=function(){
-      var flags=0x02; /* sessão limpa */
-      var parts=[encStr('MQTT'),new Uint8Array([4,flags,0,30]),
+      if(c.ws!==ws)return;
+      /* sessão limpa, sem will (ver comentário acima); keepalive
+         folgado para a aba em segundo plano, onde os temporizadores
+         do aparelho são espaçados, não derrubar a ligação */
+      var parts=[encStr('MQTT'),new Uint8Array([4,0x02,0,120]),
         encStr('arqueiros-'+roomUid())];
-      if(willPayload){
-        parts[1]=new Uint8Array([4,flags|0x04,0,30]);
-        parts.push(encStr(willTopic));
-        parts.push(encStr(JSON.stringify(willPayload)));
-      }
-      sendRaw(packet(0x10,concat(parts)));
+      try{ws.send(packet(0x10,concat(parts)));}catch(e){}
     };
     ws.onmessage=function(e){
-      if(e.data instanceof ArrayBuffer)feed(new Uint8Array(e.data));
+      if(c.ws!==ws)return;
+      if(e.data instanceof ArrayBuffer)feed(c,new Uint8Array(e.data));
       else if(e.data&&e.data.arrayBuffer)
-        e.data.arrayBuffer().then(function(b){feed(new Uint8Array(b));});
+        e.data.arrayBuffer().then(function(b){
+          if(c.ws===ws)feed(c,new Uint8Array(b));
+        });
     };
-    ws.onerror=function(){if(ws)try{ws.close();}catch(e){}};
+    ws.onerror=function(){if(c.ws===ws)try{ws.close();}catch(e){}};
     ws.onclose=function(){
-      clearTimeout(connectTimer);clearInterval(pingTimer);
-      if(!client.closed)scheduleReconnect();
+      if(c.ws!==ws)return;
+      c.ws=null;
+      clearTimeout(c.connectTimer);clearInterval(c.pingTimer);
+      if(!client.closed)scheduleReconnect(c);
     };
-    clearInterval(pingTimer);
-    pingTimer=setInterval(function(){
-      if(client.connected)sendRaw(new Uint8Array([0xc0,0]));
-    },20000);
+    clearInterval(c.pingTimer);
+    c.pingTimer=setInterval(function(){
+      if(c.connected&&c.ws&&c.ws.readyState===1){
+        try{c.ws.send(new Uint8Array([0xc0,0]));}catch(e){}
+      }
+    },25000);
   }
+  /* A página voltou para a frente (outro app, tela apagada, Wi-Fi
+     que voltou): reconecta na hora o que caiu e confere o que
+     parece vivo mas está mudo há tempo demais, sem esperar o
+     próximo temporizador espaçado do segundo plano. */
+  client.wake=function(){
+    if(client.closed)return;
+    var now=Date.now();
+    conns.forEach(function(c){
+      if(c.connected){
+        if(c.lastPacketAt&&now-c.lastPacketAt>150000&&c.ws){
+          try{c.ws.close();}catch(e){}
+        }else if(c.ws&&c.ws.readyState===1){
+          try{c.ws.send(new Uint8Array([0xc0,0]));}catch(e){}
+        }
+      }else if(!c.ws){
+        clearTimeout(c.reconnectTimer);
+        c.attempts=0;
+        connect(c);
+      }
+    });
+  };
   client.close=function(){
     client.closed=true;client.connected=false;
-    clearTimeout(connectTimer);clearTimeout(reconnectTimer);
-    clearInterval(pingTimer);
-    if(ws&&ws.readyState===1){
-      try{ws.send(new Uint8Array([0xe0,0]));}catch(e){}
-    }
-    if(ws)try{ws.close();}catch(e){}
-    ws=null;
+    conns.forEach(function(c){
+      clearTimeout(c.connectTimer);clearTimeout(c.reconnectTimer);
+      clearInterval(c.pingTimer);
+      if(c.ws&&c.ws.readyState===1){
+        try{c.ws.send(new Uint8Array([0xe0,0]));}catch(e){}
+      }
+      if(c.ws)try{c.ws.close();}catch(e){}
+      c.ws=null;c.connected=false;
+    });
   };
-  connect();
+  conns.forEach(connect);
   return client;
 }
-
 var room={
   active:false,host:false,hostSpec:false,code:'',id:roomUid(),name:'',duration:120,
   phase:'idle',players:{},order:[],raceIds:[],seed:0,startAt:0,endAt:0,
@@ -4416,12 +4526,12 @@ function publishStart(){
     duration:room.duration,startAt:room.startAt,endAt:room.endAt,
     raceIds:room.raceIds,players:rosterList(),specCount:room.specCount});
 }
-function publishPresence(){
+function publishPresence(sync){
   if(room.hostSpec){
     /* dono assistindo no telão: avisa que está vivo, mas NÃO entra
        na lista de corredores nem ocupa vaga dos 50 */
     roomPublish({kind:'presence',id:room.id,name:room.name,host:true,
-      online:true,look:'',lookObj:null});
+      online:true,sync:!!sync,look:'',lookObj:null});
     room.lastPresence=Date.now();
     return;
   }
@@ -4431,7 +4541,7 @@ function publishPresence(){
      ele montou; durante a corrida ela não é reenviada */
   var racing=room.phase==='starting'||room.phase==='racing';
   roomPublish({kind:'presence',id:room.id,name:room.name,host:room.host,
-    online:true,look:'',lookObj:racing?null:me.lookObj});
+    online:true,sync:!!sync,look:'',lookObj:racing?null:me.lookObj});
   room.lastPresence=Date.now();
 }
 function rosterList(){
@@ -4523,7 +4633,7 @@ function connectRoom(){
         }else{
           /* reconectou (ou conectou tarde): nunca volta a fase para
              trás; só reavisa a sala do estado atual e da largada */
-          publishPresence();broadcastRoomState();
+          publishPresence(true);broadcastRoomState();
           if(room.phase==='starting'||room.phase==='racing'){
             publishStart();broadcastStandings();
           }else if(room.phase==='lobby'){
@@ -4531,8 +4641,14 @@ function connectRoom(){
           }
         }
       }else{
-        setRoomStatus('Conectado. Procurando a sala…');
-        publishPresence();sendRoomPing();
+        /* reconectou: continua na mesma sala, sem digitar o código
+           de novo; reanuncia a presença e pede o estado atual */
+        setRoomStatus(room.foundHost&&room.phase==='lobby'?
+          'Você entrou! Esperando quem criou a sala começar.':
+          room.foundHost?
+          'Reconectado. Você continua na sala.':
+          'Conectado. Procurando a sala…');
+        publishPresence(true);sendRoomPing();
       }
       renderRoom();
     }else if(status==='disconnected'&&room.active){
@@ -4540,8 +4656,8 @@ function connectRoom(){
       if(room.phase!=='starting'&&room.phase!=='racing'&&
          room.phase!=='finished')
         setRoomStatus(room.host&&room.phase==='lobby'?
-          'A conexão caiu. Tentando voltar… Dá para começar com corredores de teste.':
-          'A conexão caiu. Tentando voltar…',true);
+          'A conexão caiu. Tentando voltar… A sala continua aberta e dá para começar com corredores de teste.':
+          'A conexão caiu. Tentando voltar… Você continua na sala, sem precisar entrar de novo.',true);
       if(G.roomRace)showToast('📡 Conexão caiu. Tentando voltar…',3);
       renderRoom();
     }
@@ -4596,16 +4712,15 @@ function joinRoom(){
   room.phase='joining';room.players={};room.order=[];room.bots=[];
   room.specs={};room.specCount=0;room.specLeaderId='';
   room.raceIds=[];room.foundHost=false;room.hostId='';room.offset=0;
-  room.joinDeadline=Date.now()+10000;room.hostSeen=0;
+  room.joinDeadline=Date.now()+ROOM_JOIN_SEARCH_MS;room.hostSeen=0;
   room.hostGone=false;room.atFinal=false;room.enteredRace=false;
   ensureSelfPlayer();
   setRoomStatus('Conectando e procurando a sala…');
   renderRoom();
   connectRoom();
-  setTimeout(function(){
-    if(room.phase==='joining'&&!room.foundHost)
-      leaveRoom('Não achei essa sala. Confira o código e tente de novo.',false);
-  },10100);
+  /* procurar a sala tem prazo folgado e o relógio da espera
+     (roomTick) cuida do aviso: conexão lenta ou Wi-Fi oscilando
+     nos primeiros segundos não expulsam quem está entrando */
 }
 function leaveRoom(message,exitRace){
   clearTimeout(room.enterTimer);clearTimeout(room.finishTimer);
@@ -4904,7 +5019,11 @@ function startRoomRace(){
   if(room.phase==='checking')room.phase='lobby';
   var ids=room.order.filter(function(id){
     var p=room.players[id];
-    return p&&(p.online!==false||id===room.id);
+    /* quem está esperando com a conexão caída por um tempo continua
+       na largada: ao reconectar, entra na corrida já combinada em
+       vez de ficar de fora por um silêncio curto */
+    return p&&(p.online!==false||id===room.id||
+      Date.now()-(p.lastSeen||0)<ROOM_WAIT_KEEP_MS);
   }).slice(0,ROOM_MAX);
   if(!ids.length&&room.hostSpec){
     /* dono assistindo sozinho não tem corrida para mostrar */
@@ -5029,8 +5148,15 @@ function applyRoster(players){
     };
   });
   if(!seen[room.id])ensureSelfPlayer();
-  room.order=players.map(function(p){return p.id;});
+  /* lista sem duplicar ninguém, mesmo se um estado repetido ou uma
+     reconexão chegarem juntos */
+  room.order=[];
+  players.forEach(function(p){
+    if(room.order.indexOf(p.id)<0)room.order.push(p.id);
+  });
   if(room.order.indexOf(room.id)<0)room.order.push(room.id);
+  var me=selfPlayer();
+  if(me){me.online=true;me.lastSeen=Date.now();}
 }
 function onRoomMessage(msg){
   if(!room.active||!msg||!msg.kind)return;
@@ -5057,8 +5183,10 @@ function onRoomMessage(msg){
       if(room.phase==='checking')return;
       var existing=room.players[msg.id];
       if(msg.online===false){
+        /* aviso de queda não libera a vaga: ela fica guardada para
+           a reconexão automática (só o botão Sair libera na hora) */
         if(existing&&existing.online!==false){
-          existing.online=false;existing.lastSeen=now;
+          existing.online=false;
           broadcastRoomState();renderRoom();
         }
       }else{
@@ -5083,12 +5211,19 @@ function onRoomMessage(msg){
           existing.online=true;existing.lastSeen=now;
           existing.look=msg.look||existing.look;
           if(msg.lookObj)existing.lookObj=validateLook(msg.lookObj)||existing.lookObj;
-          if(changed){broadcastRoomState();renderRoom();}
+          if(room.order.indexOf(msg.id)<0)room.order.push(msg.id);
+          /* reconectou pedindo o estado: responde na hora (com
+             trava curta para uma volta em massa não virar enxurrada
+             de listas; o estado de rotina cobre o resto) */
+          if(changed||(msg.sync&&now-room.lastState>900)){
+            broadcastRoomState();renderRoom();
+          }
         }
       }
-    }else if(msg.host&&msg.online===false){
-      room.hostSeen=1; /* quem criou saiu: o relógio da espera dispara */
     }
+    /* presença "offline" de quem criou não fecha a sala: pode ser
+       só uma queda de conexão. Quem fecha de verdade avisa com a
+       mensagem de saída, e aí o aviso é claro e imediato. */
     return;
   }
   if(msg.kind==='specPresence'){
@@ -5167,7 +5302,7 @@ function onRoomMessage(msg){
       return;
     }
     if(room.host)return;
-    room.foundHost=true;room.hostId=msg.hostId;room.hostSeen=now;
+    room.foundHost=true;room.hostId=msg.hostId;room.hostSeen=now;room.hostGone=false;
     if(typeof msg.specCount==='number')room.specCount=msg.specCount;
     room.duration=msg.duration||room.duration;
     if((msg.phase==='starting'||msg.phase==='racing')&&msg.raceIds&&
@@ -5211,7 +5346,7 @@ function onRoomMessage(msg){
   }
   if(msg.kind==='standings'){
     if(room.host)return;
-    room.hostSeen=now;
+    room.hostSeen=now;room.hostGone=false;
     room.standings=assignPositions((msg.s||[]).map(function(a){
       var p=room.players[a[0]]||{};
       return {id:a[0],name:p.name||'Jogador',test:!!p.test,
@@ -5225,7 +5360,7 @@ function onRoomMessage(msg){
   }
   if(msg.kind==='final'){
     if(room.host)return;
-    room.hostSeen=now;
+    room.hostSeen=now;room.hostGone=false;
     room.phase='finished';
     showFinal(msg.standings||computeStandings(),false);
     renderRoom();
@@ -5302,17 +5437,22 @@ function roomTick(dt){
     if((room.phase==='starting'||room.phase==='racing')&&
        now-room.lastStandings>1000)
       broadcastStandings();
-    /* quem sumiu por mais de 8 s caiu da sala */
+    /* silêncio curto (queda, Wi-Fi, segundo plano) só marca "caiu"
+       e guarda a vaga; a pessoa volta sozinha ao reconectar, com o
+       mesmo identificador. A vaga só é liberada depois de
+       30 minutos de silêncio total na espera. */
     var changed=false;
     room.order.slice().forEach(function(id){
       var p=room.players[id];
       if(!p||id===room.id||p.test)return;
-      if(p.online&&now-p.lastSeen>15000){
+      if(p.online&&now-p.lastSeen>ROOM_OFFLINE_MARK_MS){
         p.online=false;changed=true;
-        if(room.phase==='lobby'){
-          delete room.players[id];
-          room.order=room.order.filter(function(x){return x!==id;});
-        }
+      }
+      if((room.phase==='lobby'||room.phase==='waiting-next')&&
+         now-p.lastSeen>ROOM_WAIT_KEEP_MS){
+        delete room.players[id];
+        room.order=room.order.filter(function(x){return x!==id;});
+        changed=true;
       }
     });
     if(changed){broadcastRoomState();renderRoom();}
@@ -5321,12 +5461,21 @@ function roomTick(dt){
      room.phase!=='racing')
     sendRoomPing();
   if(!room.host&&room.foundHost&&room.hostSeen&&
-     now-room.hostSeen>15000&&!room.hostGone){
+     now-room.hostSeen>20000){
     if(room.phase==='lobby'||room.phase==='waiting-next'){
-      leaveRoom('Quem criou a sala saiu ou perdeu a conexão. A sala foi fechada.',false);
-      return;
-    }
-    if(room.phase==='racing'){
+      if(now-room.hostSeen>ROOM_WAIT_KEEP_MS){
+        /* meia hora sem nenhum sinal de quem criou: aí sim a sala
+           é dada como fechada, com aviso claro uma única vez */
+        leaveRoom('Quem criou a sala não deu mais sinal. A sala foi fechada.',false);
+        return;
+      }
+      /* silêncio de quem criou não expulsa quem espera: a conexão
+         volta sozinha e a espera continua de onde estava */
+      if(!room.hostGone){
+        room.hostGone=true;
+        setRoomStatus('Sem contato com quem criou a sala por enquanto. Tentando voltar… Você continua na sala.',true);
+      }
+    }else if(room.phase==='racing'&&!room.hostGone){
       room.hostGone=true;
       showToast('📡 Perdi o contato com quem criou a sala. A corrida continua!',3.5);
     }
@@ -5334,7 +5483,7 @@ function roomTick(dt){
   if(room.host){
     var specChanged=false;
     Object.keys(room.specs).forEach(function(id){
-      if(now-room.specs[id]>12000){delete room.specs[id];specChanged=true;}
+      if(id!==room.id&&now-room.specs[id]>ROOM_SPEC_KEEP_MS){delete room.specs[id];specChanged=true;}
     });
     var sc=Object.keys(room.specs).length;
     if(sc!==room.specCount){room.specCount=sc;specChanged=true;}
@@ -6579,7 +6728,7 @@ function joinSpec(){
   spec.active=true;spec.test=false;spec.hostMode=false;spec.code=digits;spec.id=roomUid();
   startSpecTimer();
   spec.duration=120;
-  spec.joinDeadline=Date.now()+10000;
+  spec.joinDeadline=Date.now()+ROOM_JOIN_SEARCH_MS;
   showSpecSection('waiting');
   setSpecStatus('Conectando e procurando a sala…');
   renderSpecWaiting();
@@ -6913,13 +7062,47 @@ specEl('specHostAgainBtn').addEventListener('click',function(){
 document.querySelectorAll('[data-spec-exit]').forEach(function(b){
   b.addEventListener('click',exitSpec);
 });
-document.addEventListener('visibilitychange',function(){
-  /* voltou para a página (TV, outro app, tela apagada): o telão do
-     dono assistindo entra em dia na hora, sem esperar quadro */
-  if(!document.hidden&&typeof spec!=='undefined'&&spec.hostMode){
-    roomTick(0);feedHostSpec(true);
+/* Coração da sala independente do quadro de animação: com a aba em
+   segundo plano ou a tela apagada o requestAnimationFrame para, e
+   antes a presença de quem esperava parava junto — a sala achava
+   que a pessoa tinha sumido e ela precisava entrar de novo. Este
+   temporizador mantém presença e estado vivos na espera (tráfego
+   leve: uma mensagem pequena a cada poucos segundos por aparelho),
+   e ao voltar para a frente a reconexão é imediata. */
+setInterval(function(){
+  if(room.active)roomTick(0);
+},1000);
+var lastWakeAt=0;
+function wakeConnections(){
+  var now=Date.now();
+  if(now-lastWakeAt<2500)return;
+  lastWakeAt=now;
+  if(room.active){
+    if(room.client&&room.client.wake)room.client.wake();
+    roomTick(0);
+    if(room.connected){
+      publishPresence(true);
+      if(room.host)broadcastRoomState();
+      else sendRoomPing();
+    }
   }
+  if(typeof spec!=='undefined'&&spec.active&&!spec.test){
+    if(spec.hostMode){roomTick(0);feedHostSpec(true);}
+    else{
+      if(spec.client&&spec.client.wake)spec.client.wake();
+      if(spec.connected)publishSpecPresence(true);
+      specTick();
+    }
+  }
+}
+document.addEventListener('visibilitychange',function(){
+  /* voltou para a página (TV, outro app, tela apagada): a sala e o
+     telão entram em dia na hora, sem esperar quadro nem temporizador */
+  if(!document.hidden)wakeConnections();
 });
+window.addEventListener('online',wakeConnections);
+window.addEventListener('pageshow',wakeConnections);
+window.addEventListener('focus',wakeConnections);
 document.querySelectorAll('[data-spec-full]').forEach(function(b){
   b.addEventListener('click',function(){
     /* dono assistindo: se o quadro/temporizador foi pausado pelo
@@ -6943,20 +7126,91 @@ document.querySelectorAll('[data-spec-full]').forEach(function(b){
    contrário das pernas com o cotovelo dobrado, tronco inclinado e o
    corpo subindo e descendo a cada passada. O ritmo vem da velocidade
    (runPhase), então gás acelera a passada e tropeço desacelera junto.
-   Pulo, deslize, tropeço e voo têm poses próprias. O lenço acompanha
-   o peito, sem nenhuma alteração nele. */
+   A mecânica dos movimentos é desenhada por cima dessa base, sempre
+   a partir da posição e da velocidade reais (sem mudar física,
+   altura, duração, colisão nem dificuldade):
+   - troca de via: o corpo inclina e gira para o lado do movimento,
+     os braços acompanham o impulso, a perna do lado de destino
+     alcança a nova via e a outra empurra atrás, com um saltinho
+     baixo no meio da travessia — pousa e já retoma a corrida;
+   - pulo: impulso rápido com flexão, subida com joelhos dobrados e
+     braços para cima, ápice com braços abertos equilibrando, descida
+     preparando o pouso e pouso com leve flexão, retomando na hora;
+   - deslize: entrada rápida com o corpo baixando e inclinando para
+     trás, pernas estendidas à frente (uma um pouco mais dobrada),
+     braços equilibrando atrás, poeira nos pés e saída levantando
+     já com a passada de corrida.
+   Como tudo deriva de via/altura/velocidade/deslize, a mesma
+   mecânica aparece correndo sozinho, na sala, no telão seguindo o
+   líder e nos corredores de teste. O lenço acompanha o peito, sem
+   nenhuma alteração nele. */
 function poseRunner(dt,speedNorm){
   if(!current)return;
   var ph=G.runPhase;
   var swing=Math.sin(ph),swing2=Math.sin(ph+Math.PI);
+  /* tempo de animação pelo relógio do jogo: em aparelho lento os
+     passos intermediários da simulação também contam, então a pose
+     não anda em câmera lenta nem dá salto */
+  var adt=G.lastPoseAt==null?0.016:
+    Math.max(0,Math.min(0.05,G.time-G.lastPoseAt));
+  G.lastPoseAt=G.time;
+  function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+  function mix(a,b,f){return a+(b-a)*f;}
   /* a pose de voo entra e sai misturada com a de corrida/pulo pelo
      flyBlend: na descida do pouso as pernas já vão se preparando e,
      no toque no chão, a pose é 100% corrida — sem flutuar */
-  var flyAmt=Math.max(0,Math.min(1,G.flyBlend));
+  var flyAmt=clamp(G.flyBlend,0,1);
   var air=G.playerY>0.02;
   var slide=G.slideBlend*(1-flyAmt);
   var stumble=G.stumble;
   var amp=0.55+0.55*Math.min(1.25,speedNorm);
+  /* ---- troca de via: inclinação suavizada a partir da velocidade
+     lateral real (entra rápido no impulso, sai macio no pouso) ---- */
+  var laneTarget=G.state==='countdown'?0:
+    clamp((G.lateralVel||0)/6.8,-1,1);
+  var laneRate=Math.abs(laneTarget)>Math.abs(G.laneAnimSm)?15:9;
+  G.laneAnimSm+=(laneTarget-G.laneAnimSm)*Math.min(1,adt*laneRate);
+  if(Math.abs(G.laneAnimSm)<0.002&&laneTarget===0)G.laneAnimSm=0;
+  var laneA=G.laneAnimSm,laneAbs=Math.abs(laneA);
+  /* ---- pulo e pouso: fases a partir da velocidade vertical ---- */
+  if(air&&!G.wasAir&&flyAmt<0.3){
+    G.jumpT=0;
+    if(G.state==='running') /* poeira do impulso nos pés */
+      [-0.15,0.15].forEach(function(off){
+        puff(G.playerX+off,0.07,0.26,off*1.8,0.35,1.7,0.36,0.5,0.35);
+      });
+  }
+  if(!air&&G.wasAir&&flyAmt<0.3&&G.state==='running'){
+    G.landT=1;
+    if(slide<0.4){ /* poeira do pouso nos dois pés */
+      [-0.17,0.17].forEach(function(off){
+        puff(G.playerX+off,0.08,0.22,off*2.2,0.5,1.5,0.42,0.55,0.4);
+      });
+    }
+  }
+  G.wasAir=air;
+  if(air)G.jumpT+=adt;else G.jumpT=9;
+  if(G.landT>0)G.landT=Math.max(0,G.landT-adt/0.3);
+  var landAmt=(!air&&flyAmt<0.3)?
+    G.landT*G.landT*(3-2*G.landT):0;
+  var crouchAmt=(air&&G.jumpT<0.12&&flyAmt<0.3)?
+    Math.sin(Math.PI*G.jumpT/0.12):0;
+  var rise=air?clamp(G.vy/7.5,0,1):0;
+  var fall=air?clamp(-G.vy/10,0,1):0;
+  var apex=air?clamp(1-Math.abs(G.vy)/3.4,0,1)*
+    clamp(G.playerY/0.75,0,1):0;
+  /* ---- deslize: entrada e saída a partir da velocidade da mistura,
+     para a pose passar um pouquinho do ponto na entrada e já sair
+     com passada de corrida, sem corte seco ---- */
+  var slideVel=adt>0.001?(slide-G.prevSlideBlend)/adt:0;
+  G.prevSlideBlend=slide;
+  var entryTarget=slideVel>0.6?clamp(slideVel/4,0,1):0;
+  var exitTarget=(slideVel<-0.4&&slide>0.03&&slide<0.88)?
+    clamp(-slideVel/3,0,1):0;
+  G.slideEntrySm+=(entryTarget-G.slideEntrySm)*Math.min(1,adt*12);
+  G.slideExitSm+=(exitTarget-G.slideExitSm)*Math.min(1,adt*10);
+  var slideEntry=G.slideEntrySm,slideExit=G.slideExitSm;
+
   var legL,legR,kneeL,kneeR,armL,armR,elbowL,elbowR,lean,twist,bob,armSpread;
   if(G.state==='countdown'){
     /* parado na largada durante o giro da câmera: pose de preparação
@@ -6972,13 +7226,32 @@ function poseRunner(dt,speedNorm){
     twist=0;bob=0.012+breathe*0.011;
     armSpread=0.17;
   }else if(air){
-    /* pulo: uma perna dobrada na frente, a outra esticada atrás,
-       braços para cima ajudando no impulso */
-    var rising=G.vy>0?1:0.55;
-    legL=0.75*rising;legR=-0.6*rising;
-    kneeL=1.35*rising;kneeR=0.45;
-    armL=1.9;armR=1.45;elbowL=-0.55;elbowR=-0.8;
-    lean=0.3;twist=0.06;bob=0;armSpread=0.35;
+    /* pulo em fases: subida (joelhos dobrados, braços para cima),
+       ápice (braços abertos equilibrando) e descida (pernas já
+       alcançando o chão para pousar correndo) */
+    legL=mix(mix(0.85,1.02,rise),0.34,fall);
+    legR=mix(mix(-0.55,-0.78,rise),-0.22,fall);
+    kneeL=mix(mix(1.15,1.52,rise),0.52,fall);
+    kneeR=mix(mix(0.8,0.55,rise),0.72,fall);
+    armL=mix(mix(1.65,2.18,rise),0.92,fall);
+    armR=mix(mix(1.65,1.72,rise),0.74,fall);
+    elbowL=mix(mix(-0.5,-0.32,rise),-0.85,fall);
+    elbowR=mix(mix(-0.5,-0.62,rise),-0.7,fall);
+    lean=mix(mix(0.2,0.4,rise),0.32,fall);
+    twist=0.05+swing*0.05;bob=0;
+    armSpread=0.42+apex*0.34+fall*0.3;
+    /* um resto do ciclo da corrida no ar, para não congelar */
+    legL+=swing*0.1;legR+=swing2*0.1;
+    armL+=swing2*0.12;armR+=swing*0.12;
+    if(crouchAmt>0){
+      /* impulso: flexão rápida e braços ainda descendo para depois
+         jogarem para cima — sem atrasar a subida de verdade */
+      kneeL+=0.72*crouchAmt;kneeR+=0.6*crouchAmt;
+      legL-=0.3*crouchAmt;legR+=0.18*crouchAmt;
+      armL-=1.5*crouchAmt;armR-=1.35*crouchAmt;
+      elbowL-=0.4*crouchAmt;elbowR-=0.4*crouchAmt;
+      lean+=0.3*crouchAmt;bob-=0.075*crouchAmt;
+    }
   }else{
     /* corrida: passada alternada bem aberta */
     legL=swing*1.02*amp;
@@ -6996,6 +7269,17 @@ function poseRunner(dt,speedNorm){
     twist=swing*0.17;
     bob=Math.abs(Math.cos(ph))*0.075*amp;
     armSpread=0.14;
+    if(landAmt>0){
+      /* pouso: flexão para absorver, braços descendo e já soltando
+         para a passada seguinte, sem parar de correr */
+      var lf=landAmt*0.62;
+      legL=mix(legL,0.3,lf);legR=mix(legR,-0.18,lf);
+      kneeL+=0.88*landAmt;kneeR+=0.74*landAmt;
+      armL=mix(armL,-0.55,lf);armR=mix(armR,-0.4,lf);
+      elbowL-=0.35*landAmt;elbowR-=0.35*landAmt;
+      lean+=0.3*landAmt;bob-=0.095*landAmt;
+      armSpread+=0.3*landAmt;
+    }
   }
   if(flyAmt>0&&G.state!=='countdown'){
     /* voo: corpo inclinado, pernas esticadas para trás chutando
@@ -7018,21 +7302,63 @@ function poseRunner(dt,speedNorm){
   if(slide>0){
     /* deslize de verdade: corpo bem abaixado e inclinado para trás
        (quase deitado, passando folgado por baixo do galho), pernas
-       esticadas para a frente com os pés apontando para cima, braços
-       para trás e para os lados equilibrando, cabeça erguida olhando
-       para a frente. Entra e sai suave pelo slideBlend. */
-    legL=legL*(1-slide)+1.34*slide;
-    legR=legR*(1-slide)+1.24*slide;
-    kneeL=kneeL*(1-slide)+0.05*slide;
-    kneeR=kneeR*(1-slide)+0.14*slide;
-    armL=armL*(1-slide)-1.18*slide;
-    armR=armR*(1-slide)-1.05*slide;
-    elbowL=elbowL*(1-slide)-0.18*slide;
-    elbowR=elbowR*(1-slide)-0.3*slide;
-    lean=lean*(1-slide)+(-0.98)*slide;
-    twist=twist*(1-slide)+0.08*slide;
-    bob=bob*(1-slide);
-    armSpread=armSpread*(1-slide)+0.78*slide;
+       esticadas para a frente com os pés apontando para cima — uma
+       um pouco mais dobrada, como quem se apoia — braços para trás
+       e para os lados equilibrando, cabeça erguida olhando para a
+       frente. Na entrada o corpo passa um pouquinho do ponto; na
+       saída ele já levanta com a passada de corrida. */
+    var sEase=slide*slide*(3-2*slide);
+    legL=legL*(1-sEase)+1.4*sEase;
+    legR=legR*(1-sEase)+1.16*sEase;
+    kneeL=kneeL*(1-sEase)+0.07*sEase;
+    kneeR=kneeR*(1-sEase)+0.34*sEase;
+    armL=armL*(1-sEase)+(-1.38)*sEase;
+    armR=armR*(1-sEase)+(-1.12)*sEase;
+    elbowL=elbowL*(1-sEase)-0.16*sEase;
+    elbowR=elbowR*(1-sEase)-0.34*sEase;
+    lean=lean*(1-sEase)+(-1.04-0.16*slideEntry+0.3*slideExit)*sEase;
+    twist=twist*(1-sEase)+0.13*sEase;
+    bob=bob*(1-sEase)-0.03*slideEntry*sEase;
+    armSpread=armSpread*(1-sEase)+(0.92+0.18*slideEntry)*sEase;
+    if(slideExit>0.02&&slide<0.85){
+      /* levantando: a perna de apoio já dobra para empurrar o corpo
+         de volta à corrida */
+      kneeR+=0.85*slideExit*(1-slide);
+      legR-=0.35*slideExit*(1-slide);
+      armL+=0.7*slideExit*(1-slide);
+      armR+=0.55*slideExit*(1-slide);
+    }
+  }
+  /* ---- passada lateral por cima de qualquer pose (corrida, pulo,
+     deslize, voo): inclina e gira para o lado do movimento, a perna
+     do lado de destino alcança a via nova, a outra empurra atrás
+     dobrando o joelho, os braços acompanham o impulso cruzando o
+     corpo e o corpo sobe um saltinho baixo no meio da travessia.
+     No tropeço a passada lateral cede para o desequilíbrio. ---- */
+  var lanePose=laneA*(1-stumble*0.65)*(1-slide*0.35);
+  var lanePoseAbs=Math.abs(lanePose);
+  var legZL=0.035,legZR=-0.035;
+  var armZL=armSpread,armZR=-armSpread;
+  var hipsRoll=0,chestRoll=0,headRoll=0;
+  if(lanePoseAbs>0.003&&G.state!=='countdown'){
+    legZL+=-0.4*lanePose;
+    legZR+=-0.4*lanePose;
+    if(lanePose>0)legZR-=0.2*lanePose; /* perna direita alcança */
+    else legZL-=0.2*lanePose;          /* perna esquerda alcança */
+    kneeL+=0.5*Math.max(0,lanePose);
+    kneeR+=0.5*Math.max(0,-lanePose);
+    armZL+=-0.4*lanePose;
+    armZR+=-0.4*lanePose;
+    armL+=0.42*lanePose;
+    armR-=0.42*lanePose;
+    elbowL-=0.25*Math.max(0,-lanePose);
+    elbowR-=0.25*Math.max(0,lanePose);
+    twist+=-0.3*lanePose;
+    lean+=0.07*lanePoseAbs;
+    bob+=0.08*lanePoseAbs*(air?0.3:1)*(1-slide);
+    hipsRoll=0.17*lanePose;
+    chestRoll=0.24*lanePose;
+    headRoll=-0.15*lanePose;
   }
   var flail=0;
   if(stumble>0){
@@ -7046,22 +7372,32 @@ function poseRunner(dt,speedNorm){
     legL+=Math.sin(G.time*21)*0.4*stumble;
     legR-=Math.sin(G.time*21)*0.4*stumble;
     kneeL+=0.5*stumble;kneeR+=0.5*stumble;
+    hipsRoll+=Math.sin(G.time*19)*0.14*stumble;
+    chestRoll+=Math.sin(G.time*19+0.6)*0.16*stumble;
   }
   /* sinal: girar em volta do eixo X do corpo; negativo joga o membro
      para a frente, positivo para trás */
-  poseBone(current,'UpperLeg.L',-legL,0,0.035);
-  poseBone(current,'UpperLeg.R',-legR,0,-0.035);
+  poseBone(current,'UpperLeg.L',-legL,0,legZL);
+  poseBone(current,'UpperLeg.R',-legR,0,legZR);
   poseBone(current,'LowerLeg.L',kneeL,0,0);
   poseBone(current,'LowerLeg.R',kneeR,0,0);
-  /* pé: ponta para baixo na impulsão (perna atrás), relaxado na
-     frente; no deslize, calcanhar no chão e ponta para cima */
+  /* pé sempre apontando para a frente do corpo (nunca de lado):
+     ponta para baixo na impulsão e na subida do pulo, relaxado na
+     frente, calcanhar no chão e ponta para cima no deslize e no
+     pouso, esticado voando e normal ao pousar */
   var footL=-0.12+Math.max(0,-swing)*0.55-Math.max(0,swing)*0.18;
   var footR=-0.12+Math.max(0,-swing2)*0.55-Math.max(0,swing2)*0.18;
-  if(slide>0){
-    footL=footL*(1-slide)-0.55*slide;
-    footR=footR*(1-slide)-0.48*slide;
+  if(air&&flyAmt<0.3){
+    var footAir=0.42*rise-0.3*fall-0.1*apex;
+    footL=mix(footL,footAir+0.08,0.85);
+    footR=mix(footR,footAir-0.05,0.85);
   }
-  if(flyAmt>0){ /* ponta do pé esticada voando, normal ao pousar */
+  if(landAmt>0){footL-=0.32*landAmt;footR-=0.32*landAmt;}
+  if(slide>0){
+    footL=footL*(1-slide)-0.58*slide;
+    footR=footR*(1-slide)-0.5*slide;
+  }
+  if(flyAmt>0){
     footL=footL*(1-flyAmt)+0.5*flyAmt;
     footR=footR*(1-flyAmt)+0.5*flyAmt;
   }
@@ -7069,26 +7405,32 @@ function poseRunner(dt,speedNorm){
   poseBone(current,'Foot.R',footR,0,0);
   poseBone(current,'Shoulder.L',-armL*0.22,0,0);
   poseBone(current,'Shoulder.R',-armR*0.22,0,0);
-  poseBone(current,'UpperArm.L',-armL,0,armSpread+Math.abs(flail)*0.5);
-  poseBone(current,'UpperArm.R',-armR,0,-armSpread-Math.abs(flail)*0.5);
+  poseBone(current,'UpperArm.L',-armL,0,armZL+Math.abs(flail)*0.5);
+  poseBone(current,'UpperArm.R',-armR,0,armZR-Math.abs(flail)*0.5);
   poseBone(current,'LowerArm.L',elbowL,0,0);
   poseBone(current,'LowerArm.R',elbowR,0,0);
   poseBone(current,'Body',0,0,0);
-  poseBone(current,'Hips',lean*0.42,-twist*0.75,Math.sin(ph)*0.055);
-  poseBone(current,'Abdomen',lean*0.3,twist*0.45,0);
-  poseBone(current,'Chest',lean*0.48,twist,0);
-  poseBone(current,'Neck',-lean*0.55,-twist*0.6,0);
-  poseBone(current,'Head',-lean*0.38+Math.sin(ph*2)*0.025,-twist*0.45,0);
+  poseBone(current,'Hips',lean*0.42,-twist*0.75,
+    Math.sin(ph)*0.055*(air?0.3:1)+hipsRoll);
+  poseBone(current,'Abdomen',lean*0.3,twist*0.45,chestRoll*0.55);
+  poseBone(current,'Chest',lean*0.48,twist,chestRoll);
+  poseBone(current,'Neck',-lean*0.55,-twist*0.6,headRoll*0.6);
+  poseBone(current,'Head',-lean*0.38+Math.sin(ph*2)*0.025*(air?0.3:1),
+    -twist*0.45,headRoll);
   var root=current.root;
   root.position.y=G.playerY+bob-slide*0.47;
-  root.rotation.x=0;
-  root.rotation.z=0;
+  root.position.x=(G.state==='running'&&!air&&slide<0.5)?
+    Math.sin(ph)*0.018:0;
+  root.rotation.x=slide*-0.1+(air?-0.05*apex+0.04*rise:0)+
+    landAmt*0.05;
+  /* inclina para o lado do movimento (no espaço do avatar, que
+     corre de costas para a câmera, o sinal é este) */
+  root.rotation.z=0.3*lanePose;
   /* sapatos colados na ponta das canelas, acompanhando a passada */
   avatar.updateMatrixWorld(true);
   glueFoot(current,'Foot.L',current.ankleL);
   glueFoot(current,'Foot.R',current.ankleR);
 }
-
 function stumbleHit(force,msg){
   if(G.shield&&!force){
     /* o escudo segura o tropeço: gasta o escudo, mantém a velocidade */
@@ -7484,7 +7826,10 @@ function updateGame(dt,renderIt){
   if(G.state==='running')poseRunner(dt,Math.min(1.3,speed/13));
   avatar.position.x=G.playerX;
   avatar.rotation.y=Math.PI;
-  if(current)current.root.rotation.z=THREE.MathUtils.clamp(-(G.lateralVel||0)*0.045,-0.3,0.3);
+  /* a inclinação lateral do corpo é da pose (suavizada, com passada
+     lateral); fora da corrida ela só volta ao prumo, sem tranco */
+  if(current&&G.state!=='running'&&G.state!=='countdown')
+    current.root.rotation.z*=Math.max(0,1-dt*8);
   /* efeitos dos itens acompanhando o personagem */
   var centerY=G.playerY+1.02;
   shieldBubble.visible=G.shield||G.shieldPop>0;
