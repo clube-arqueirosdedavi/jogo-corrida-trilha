@@ -13089,7 +13089,7 @@ function startCountdown(opts){
      itens (mais cedo na sala) já nasce certo desde o primeiro item */
   G.roomRace=!!opts.room;
   /* quem corre nunca herda a marca de espectador/telão de antes:
-     ela desligaria o crédito das moedas da corrida */
+     ela desligaria o registro da corrida */
   G.spectator=false;G.specFF=false;
   resetRace(opts.seed);
   beginRunTrack(G.roomRace);
@@ -13188,7 +13188,7 @@ function enterGame(opts){
 function exitGame(){
   clearPauseState();
   if(mode!=='game')return;
-  creditRun(true); /* moedas da corrida somam ao saldo ao terminar */
+  creditRun(true); /* fecha a corrida: só o solo soma moedas ao saldo */
   mode='custom';
   G.state='idle';
   G.spectator=false;G.specFF=false;
@@ -14053,9 +14053,9 @@ function showFinal(standings,provisional){
   });
   document.getElementById('finalInfo').textContent=provisional?
     'Conferindo a classificação…':
-    (room.enteredRace&&SAVE?
-      '🪙 +'+fmtNum(G.coinCount)+' moedas · saldo '+
-        fmtNum(SAVE.coins):'');
+    (room.enteredRace?
+      '🪙 '+fmtNum(G.coinCount)+
+        (G.coinCount===1?' moeda':' moedas')+' na partida':'');
   var again=document.getElementById('againBtn');
   again.disabled=false;
   again.textContent=room.host?'🏃 Correr de novo':'Esperar na sala';
@@ -14090,8 +14090,10 @@ function currentPose(){
 }
 function publishProgress(finished){
   if(!room.enteredRace)return;
-  /* salva as moedas coletadas até aqui no saldo (sem duplicar):
-     o progresso de rotina já passa por aqui cerca de 1x por segundo */
+  /* registra distância/moedas nas estatísticas e missões (sem
+     duplicar); na sala isso NÃO mexe no saldo da loja — moeda de
+     sala vale só dentro da partida. O progresso de rotina já
+     passa por aqui cerca de 1x por segundo */
   creditRun(false);
   var me=ensureSelfPlayer();
   me.distance=G.distance;me.coins=G.coinCount;me.finished=!!finished;
@@ -14136,7 +14138,7 @@ function finishLocalRace(){
     simAcc=0;
   }
   room.finishedLocal=true;
-  creditRun(true); /* moedas da sala somam ao saldo ao terminar */
+  creditRun(true); /* fecha a partida da sala sem tocar no saldo */
   room.phase='finished';
   G.state='finished';
   countdownEl.hidden=true;
@@ -14263,7 +14265,7 @@ function maybeEnterRoomRace(){
     clearTimeout(room.finishTimer);
     room.finishTimer=setTimeout(function(){
       /* vale mesmo se o pódio já chegou (phase 'finished'): fechar a
-         corrida local é o que credita as moedas no saldo */
+         corrida local registra a partida (sem mexer no saldo) */
       if(room.enteredRace&&!room.finishedLocal&&G.state!=='finished')
         finishLocalRace();
     },Math.max(0,room.endAt-roomNow()));
@@ -14542,10 +14544,10 @@ function onRoomMessage(msg){
     if(room.host)return;
     room.hostSeen=now;room.hostGone=false;
     /* o pódio pode chegar antes do fim local (aparelho lento ou
-       relógio adiantado de quem criou): fecha a corrida aqui e
-       credita as moedas no saldo antes de mostrar o resultado —
-       sem isso a corrida seguia atrás do cartão e as moedas só
-       entravam ao sair, ou se perdiam fechando o jogo no pódio */
+       relógio adiantado de quem criou): fecha a corrida aqui antes
+       de mostrar o resultado — sem isso a corrida seguia atrás do
+       cartão. As moedas da sala valem só na partida (contador,
+       desempate e pódio) e não entram no saldo da loja */
     if(room.enteredRace&&!room.finishedLocal)finishLocalRace();
     room.phase='finished';
     showFinal(msg.standings||computeStandings(),false);
@@ -18218,9 +18220,13 @@ document.getElementById('soundOffBtn').addEventListener('click',
   function(){setSound(false);});
 
 /* ---------- crédito das corridas: moedas, missões, recorde ----------
-   As moedas pegas somam ao saldo ao terminar a corrida (sozinho ou
-   na sala). Distância e moedas também alimentam missões e o desafio
-   do dia, sem contar duas vezes. */
+   Só as moedas da corrida SOZINHO somam ao saldo da loja, ao
+   terminar. Moeda pega na SALA vale só dentro da partida
+   (contador, desempate da classificação, pódio e telão) e nunca
+   entra no saldo — nem durante, nem ao terminar, nem ao correr
+   de novo, sair ou fechar. Distância e moedas dos dois modos
+   alimentam estatísticas, missões e o desafio do dia, sem
+   contar duas vezes. */
 function beginRunTrack(roomRace){
   runTrack={active:true,room:!!roomRace,distCredited:0,coinsCredited:0,
     balanceCredited:0,balanceDone:false};
@@ -18246,23 +18252,16 @@ function creditRun(final){
     var mc=ensureMissionCycle();
     if(G.distance>(mc.best||0))mc.best=Math.floor(G.distance);
   }
-  if(runTrack.room){
-    /* sala: as moedas entram no saldo durante a corrida, em
-       parcelas conferidas pelo total já creditado — fechar o jogo,
-       sair ou reconectar não perde nem duplica nenhuma moeda, e ao
-       fim o saldo subiu exatamente o total coletado, uma vez só */
-    var dBal=Math.max(0,G.coinCount-runTrack.balanceCredited);
-    if(dBal){
-      SAVE.coins+=dBal;
-      runTrack.balanceCredited=G.coinCount;
-    }
-  }
+  /* sala: nenhum crédito no saldo, nem em parcelas durante a
+     corrida — as moedas ficam só no contador da partida */
   if(final&&!runTrack.balanceDone){
     runTrack.balanceDone=true;
     if(!runTrack.room){
+      /* solo: as moedas da partida entram no saldo uma vez só */
       SAVE.coins+=Math.max(0,G.coinCount-runTrack.balanceCredited);
       runTrack.balanceCredited=G.coinCount;
     }
+    /* sala: sem crédito final no saldo, de propósito */
     if(runTrack.room){
       if(G.distance>0){SAVE.stats.roomRaces++;SAVE.daily.roomRaces++;}
     }else{
@@ -18275,15 +18274,15 @@ function creditRun(final){
   }
   persistSave();paintCoins();
 }
-/* fechou/escondeu o jogo no meio da corrida de sala: as moedas já
-   coletadas ficam salvas no saldo; ao voltar, a corrida continua e
-   só as novas moedas somam (o total creditado é conferido) */
-function creditRoomOnHide(){
+/* fechou/escondeu o jogo no meio da corrida de sala: só as
+   estatísticas/missões até aqui ficam salvas; o saldo da loja
+   não é tocado, porque moeda de sala não entra nele */
+function saveRoomProgressOnHide(){
   if(runTrack.active&&runTrack.room&&!G.spectator)creditRun(false);
 }
-window.addEventListener('pagehide',creditRoomOnHide);
+window.addEventListener('pagehide',saveRoomProgressOnHide);
 document.addEventListener('visibilitychange',function(){
-  if(document.hidden)creditRoomOnHide();
+  if(document.hidden)saveRoomProgressOnHide();
 });
 function noteItemPickup(){
   if(!SAVE||G.spectator)return;
