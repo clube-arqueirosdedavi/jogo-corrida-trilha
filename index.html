@@ -620,8 +620,7 @@
      com o botão de voltar ao menu principal no topo. */
   body[data-screen="menu"]:not(.game):not(.spec) .panel{display:none}
   body[data-screen="menu"]:not(.game):not(.spec) .stage{height:100dvh;min-height:0}
-  body[data-screen="menu"]:not(.game):not(.spec) .stage-top,body[data-screen="menu"]:not(.game):not(.spec) .stage-bottom,
-  body[data-screen="menu"] .pose-bar{display:none}
+  body[data-screen="menu"]:not(.game):not(.spec) .stage-top,body[data-screen="menu"]:not(.game):not(.spec) .stage-bottom{display:none}
   body:not([data-screen="menu"]) #menuUI{display:none}
   body.game #menuUI,body.spec #menuUI{display:none!important}
   body[data-screen="avatar"]:not(.game):not(.spec) .stage{height:47dvh;min-height:330px}
@@ -735,7 +734,7 @@
   .pose-bar{top:108px}
   .pose-bar[hidden]{display:none}
   /* peças trancadas na personalização: levam para a LOJA */
-  .thumb.locked img,.thumb.locked svg{opacity:.45;filter:grayscale(.4)}
+  .thumb.locked img,.thumb.locked svg{opacity:.68;filter:grayscale(.3)}
   .thumb .lock,.sw .lock{position:absolute;top:5px;right:5px;background:rgba(15,39,71,.92);
     color:#fff;border-radius:999px;font-size:11px;font-weight:900;padding:3px 8px;
     pointer-events:none}
@@ -1068,7 +1067,7 @@
     top:calc(10px + env(safe-area-inset-top,0px));left:12px;right:12px;z-index:9;
     pointer-events:auto}
   /* emotes: só a carinha; poses: só os desenhos */
-  body[data-screen="avatar"] #emotesBtn{
+  body[data-screen="avatar"] #emotesBtn,body[data-screen="menu"] #emotesBtn{
     display:grid;place-items:center;left:12px;top:74px;
     width:56px;height:56px;min-height:56px;padding:0;border-radius:50%;
     background:radial-gradient(circle at 35% 30%,#ffe98a,#ffc61a 65%,#f5a90d);
@@ -1077,6 +1076,12 @@
       inset 0 2px 0 rgba(255,255,255,.7);
   }
   #emotesBtn .ic{width:34px;height:34px}
+  /* no menu, a carinha fica à esquerda do avatar, abaixo da placa
+     do título, sem cobrir nenhum dos dois; as poses abrem embaixo */
+  body[data-screen="menu"] #emotesBtn{
+    left:max(12px,calc(50% - 318px));top:36dvh;z-index:6}
+  body[data-screen="menu"] .pose-bar{
+    left:max(16px,calc(50% - 314px));top:calc(36dvh + 66px);gap:9px;z-index:6}
   body[data-screen="avatar"] .pose-bar{left:16px;top:140px;gap:9px;z-index:6}
   .pose-bar button{
     width:50px;height:50px;min-height:50px;padding:0;border-radius:50%;
@@ -1235,6 +1240,12 @@
      cabelo); nome da cor e preço continuam legíveis no cartão. */
   .shop-grid-colors{grid-template-columns:repeat(4,1fr);gap:7px}
   @media (min-width:900px){.shop-grid-colors{grid-template-columns:repeat(5,1fr)}}
+  /* cabelos na loja: 4 por fileira, imagem do mesmo tamanho da
+     imagem de cabelo da tela do avatar; nome e preço legíveis */
+  .shop-grid-hair{grid-template-columns:repeat(4,1fr);gap:7px}
+  @media (min-width:900px){.shop-grid-hair{grid-template-columns:repeat(6,1fr)}}
+  .shop-grid-hair .skin-thumb{aspect-ratio:1;height:auto}
+  .skin-thumb svg{width:72%;height:72%}
   .skin-card.color-card{padding:7px 5px;gap:5px;border-radius:15px}
   .color-card .skin-thumb{aspect-ratio:auto;height:46px;border-radius:11px}
   .color-card .skin-thumb .swatch-big{width:36px;height:36px;flex:none;
@@ -1282,10 +1293,41 @@
   .rank-empty{background:rgba(255,250,240,.95);border:3px dashed #d8c9a8;
     color:var(--muted);font-weight:600;border-radius:20px}
   .rank-status{color:#ffe98a;font-weight:700}
+  .mission-cycle{display:inline-block;margin:0 0 12px;padding:6px 14px;
+    border-radius:999px;background:rgba(20,83,45,.9);color:#ffe98a;
+    border:2px solid rgba(255,255,255,.4);font-weight:700;font-size:14px}
+  .mission-cycle:empty{display:none}
   .name-row button{background:linear-gradient(180deg,#35b765,#1f9d4d);
     border:3px solid var(--forest);border-radius:15px;font-weight:700;
     box-shadow:0 4px 0 var(--forest)}
   .config-card h3{color:var(--forest);font-weight:700;font-size:17px}
+  /* foto de perfil redonda; sem foto, as iniciais do nome */
+  .avatar-photo{flex:none;width:38px;height:38px;border-radius:50%;
+    overflow:hidden;display:grid;place-items:center;color:#fff;
+    background:linear-gradient(180deg,#35a35f,#1d6b3d);
+    border:2px solid rgba(0,0,0,.2);font-weight:700;font-size:14px;
+    line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+  .avatar-photo img{width:100%;height:100%;object-fit:cover;display:block}
+  .rank-step .avatar-photo{width:56px;height:56px;margin:2px auto 4px;font-size:19px}
+  .podium .avatar-photo{width:52px;height:52px;margin:2px auto;font-size:18px}
+  #specPodium .avatar-photo{width:clamp(58px,8vw,86px);height:clamp(58px,8vw,86px);
+    font-size:clamp(20px,3vw,30px)}
+  #specStandingsList .avatar-photo{width:38px;height:38px}
+  #specStandingsList li.top .avatar-photo{width:46px;height:46px;font-size:16px}
+  #specFinalList .avatar-photo{width:42px;height:42px;font-size:15px}
+  .photo-row{display:flex;align-items:center;gap:14px}
+  .photo-preview{width:72px;height:72px;font-size:24px;
+    border:3px solid #e9dcbc;box-shadow:0 4px 0 rgba(110,69,26,.25)}
+  .photo-btns{display:grid;gap:8px;flex:1;min-width:0}
+  .photo-btns button{border:3px solid rgba(0,0,0,.18);border-radius:15px;
+    padding:10px 12px;font-weight:700;font-size:15px;min-height:48px;
+    background:linear-gradient(180deg,#46c96e,#1f9d4d);color:#fff;
+    text-shadow:0 2px 0 rgba(10,60,30,.5);
+    box-shadow:0 4px 0 var(--forest),inset 0 2px 0 rgba(255,255,255,.4)}
+  .photo-btns button.photo-remove{background:linear-gradient(180deg,#fffdf6,#ffefd2);
+    color:#a11d1d;text-shadow:none;border-color:#e9dcbc;
+    box-shadow:0 4px 0 rgba(110,69,26,.3)}
+  .photo-btns button[hidden]{display:none}
   .sens-label{color:var(--forest);font-weight:700;font-size:16px}
 
   /* ---------- corrida (HUD) ---------- */
@@ -1733,6 +1775,7 @@
       </div>
     </section>
     <section class="screen-sec" id="sec-missoes" aria-label="Missões">
+      <p class="mission-cycle" id="missionCycle"></p>
       <div id="missionList"></div>
     </section>
     <section class="screen-sec" id="sec-ranking" aria-label="Ranking geral">
@@ -1747,6 +1790,17 @@
       <div class="config-card">
         <h3>Seu nome</h3>
         <input id="configName" type="text" maxlength="18" autocomplete="name" placeholder="Ex.: Elivelton">
+      </div>
+      <div class="config-card">
+        <h3>Foto de perfil</h3>
+        <div class="photo-row">
+          <span class="avatar-photo photo-preview" id="photoPreview" aria-hidden="true"></span>
+          <div class="photo-btns">
+            <button type="button" id="photoPickBtn">📷 Escolher foto</button>
+            <button type="button" id="photoRemoveBtn" class="photo-remove" hidden>Remover foto</button>
+          </div>
+        </div>
+        <input id="photoFile" type="file" accept="image/*" aria-label="Foto de perfil" hidden>
       </div>
     <section class="config-card" aria-label="Sensibilidade do toque">
       <span class="sens-label">Sensibilidade do toque</span>
@@ -10981,7 +11035,7 @@ function slotGroup(title,slot,gridClass){
     function(){return S[S.genero][slot];},
     function(v){S[S.genero][slot]=v;},
     cat[slot].map(function(p){return [p[0],p[1]];}),gridClass,
-    slot==='cabelo'?null:lockPiece(slot));
+    lockPiece(slot));
 }
 
 function renderMenu(){
@@ -10993,7 +11047,7 @@ function renderMenu(){
     groupsEl.appendChild(thumbGroup('Boca',
       function(){return S.boca;},
       function(v){S.boca=v;},
-      BOCAS,'four'));
+      BOCAS,'four',lockMouth));
     groupsEl.appendChild(thumbGroup('Óculos',
       function(){return S.oculos;},
       function(v){S.oculos=v;},
@@ -11073,7 +11127,7 @@ function pick(list){return list[Math.floor(Math.random()*list.length)][0];}
 document.getElementById('randomBtn').addEventListener('click',function(){
   var cat=CATALOG[S.genero],sel=S[S.genero],g=S.genero;
   S.pele=pick(SKINS);S.cabeloCor=pick(HAIR_COLORS.slice(0,8));
-  sel.cabelo=pick(cat.cabelo);
+  sel.cabelo=pick(ownedOrFree(cat.cabelo,function(p){return isOwnedPiece(g,'cabelo',p[0]);}));
   sel.cima=pick(ownedOrFree(cat.cima,function(p){return isOwnedPiece(g,'cima',p[0]);}));
   sel.baixo=pick(ownedOrFree(cat.baixo,function(p){return isOwnedPiece(g,'baixo',p[0]);}));
   sel.pe=pick(ownedOrFree(cat.pe,function(p){return isOwnedPiece(g,'pe',p[0]);}));
@@ -11081,7 +11135,7 @@ document.getElementById('randomBtn').addEventListener('click',function(){
   S.baixoCor=pick(ownedOrFree(CLOTH,function(c){return isOwnedColor('baixoCor',c[0]);}));
   S.peCor=pick(ownedOrFree(CLOTH,function(c){return isOwnedColor('peCor',c[0]);}));
   S.mochilaCor=pick(ownedOrFree(CLOTH,function(c){return isOwnedColor('mochilaCor',c[0]);}));
-  S.boca=pick(BOCAS);
+  S.boca=pick(ownedOrFree(BOCAS,function(b){return isOwnedMouth(b[0]);}));
   S.lenco=Math.random()<0.6;
   var glasses=ownedOrFree(OCULOS,function(o){return isOwnedGlasses(o[0]);});
   S.oculos=glasses.length>1&&Math.random()<0.45?pick(glasses.slice(1)):'sem';
@@ -13579,12 +13633,13 @@ function ensureSelfPlayer(){
   if(!room.players[room.id]){
     room.players[room.id]={id:room.id,name:room.name,host:room.host,
       test:false,online:true,lastSeen:Date.now(),distance:0,coins:0,
-      finished:false,look:myLook(),lookObj:myLookObj()};
+      finished:false,look:myLook(),lookObj:myLookObj(),photo:myPhoto()};
     if(room.order.indexOf(room.id)<0)room.order.push(room.id);
   }
   var me=selfPlayer();
   me.name=room.name;me.host=room.host;me.online=true;
   me.lastSeen=Date.now();me.look=myLook();me.lookObj=myLookObj();
+  me.photo=myPhoto();
   return me;
 }
 function roomPublish(obj,topic){
@@ -13610,8 +13665,28 @@ function publishPresence(sync){
      ele montou; durante a corrida ela não é reenviada */
   var racing=room.phase==='starting'||room.phase==='racing';
   roomPublish({kind:'presence',id:room.id,name:room.name,host:room.host,
-    online:true,sync:!!sync,look:'',lookObj:racing?null:me.lookObj});
+    online:true,sync:!!sync,look:'',lookObj:racing?null:me.lookObj,
+    /* foto só na sincronização (entrar/reconectar): a presença de
+       rotina não carrega a foto de novo a cada 5 s */
+    photo:sync?me.photo:undefined});
   room.lastPresence=Date.now();
+}
+/* Fotos dos corredores, uma por mensagem (nunca o pacote com as
+   50 de uma vez): na largada, no fim e quando um telão entra. */
+function publishPhotos(topic){
+  if(!room.host)return;
+  room.order.forEach(function(id){
+    var p=room.players[id];
+    if(p&&validPhoto(p.photo))
+      roomPublish({kind:'photo',id:id,photo:p.photo},topic);
+  });
+}
+function finalMsg(standings){
+  /* resultado sem as fotos (elas já foram uma a uma): a repetição
+     do resultado não carrega as 50 fotos de novo */
+  return standings.map(function(e){
+    var c={};for(var k in e)if(k!=='photo')c[k]=e[k];return c;
+  });
 }
 function rosterList(){
   return room.order.filter(function(id){return room.players[id];})
@@ -13848,7 +13923,7 @@ function computeStandings(){
     if(id===room.id&&room.enteredRace){
       distance=G.distance;coins=G.coinCount;
     }
-    return {id:id,name:p.name||'Jogador',test:!!p.test,
+    return {id:id,name:p.name||'Jogador',photo:p.photo||'',test:!!p.test,
       online:p.online!==false,finished:!!p.finished,
       distance:Math.round(distance*10)/10,coins:coins,ord:ord};
   });
@@ -13954,7 +14029,10 @@ function showFinal(standings,provisional){
       nm.textContent=e.name+(e.test?' (teste)':'');
       var ds=document.createElement('span');ds.className='pdist';
       ds.textContent=Math.floor(e.distance)+' m · '+e.coins+' moedas';
-      step.appendChild(medal);step.appendChild(nm);step.appendChild(ds);
+      step.appendChild(medal);
+      step.appendChild(photoEl(e.name,
+        e.photo||(room.players[e.id]||{}).photo));
+      step.appendChild(nm);step.appendChild(ds);
       podium.appendChild(step);
     });
   });
@@ -13969,7 +14047,10 @@ function showFinal(standings,provisional){
       (e.id===room.id?' (você)':'');
     var ds=document.createElement('span');
     ds.textContent=Math.floor(e.distance)+' m · 🪙 '+e.coins;
-    li.appendChild(pos);li.appendChild(nm);li.appendChild(ds);
+    li.appendChild(pos);
+    li.appendChild(photoEl(e.name,
+      e.photo||(room.players[e.id]||{}).photo));
+    li.appendChild(nm);li.appendChild(ds);
     list.appendChild(li);
   });
   document.getElementById('finalInfo').textContent=provisional?
@@ -14076,7 +14157,8 @@ function hostFinishIfReady(force){
   });
   if(allDone||force||roomNow()>=room.finalDeadline){
     var standings=computeStandings();
-    roomPublish({kind:'final',hostId:room.id,standings:standings});
+    publishPhotos();
+    roomPublish({kind:'final',hostId:room.id,standings:finalMsg(standings)});
     /* dono assistindo vê o pódio no telão, não o cartão de corredor */
     if(room.hostSpec)room.finalStandings=standings;
     else showFinal(standings,false);
@@ -14128,6 +14210,7 @@ function startRoomRace(){
   });
   room.standings=computeStandings();room.standingsAt=Date.now();
   publishStart();
+  publishPhotos();
   broadcastRoomState();
   var hasReal=ids.some(function(id){
     var p=room.players[id];return p&&!p.test&&id!==room.id;
@@ -14218,7 +14301,8 @@ function applyRoster(players){
       online:p.online!==false,look:p.look||old.look||'',
       lastSeen:old.lastSeen||Date.now(),
       distance:old.distance||0,coins:old.coins||0,
-      finished:!!old.finished,lookObj:old.lookObj||null,pose:old.pose||null
+      finished:!!old.finished,lookObj:old.lookObj||null,pose:old.pose||null,
+      photo:validPhoto(p.photo)?p.photo:(old.photo||'')
     };
   });
   if(!seen[room.id])ensureSelfPlayer();
@@ -14272,7 +14356,8 @@ function onRoomMessage(msg){
           room.players[msg.id]={id:msg.id,name:msg.name||'Jogador',
             host:false,test:false,online:true,lastSeen:now,
             distance:0,coins:0,finished:false,look:msg.look||'',
-            lookObj:validateLook(msg.lookObj)};
+            lookObj:validateLook(msg.lookObj),
+            photo:validPhoto(msg.photo)?msg.photo:''};
           room.order.push(msg.id);
           showToast('👋 '+(msg.name||'Jogador')+' entrou na sala',2);
           broadcastRoomState();renderRoom();
@@ -14284,6 +14369,8 @@ function onRoomMessage(msg){
           existing.name=msg.name||existing.name;
           existing.online=true;existing.lastSeen=now;
           existing.look=msg.look||existing.look;
+          if(msg.photo!==undefined)
+            existing.photo=validPhoto(msg.photo)?msg.photo:'';
           if(msg.lookObj)existing.lookObj=validateLook(msg.lookObj)||existing.lookObj;
           if(room.order.indexOf(msg.id)<0)room.order.push(msg.id);
           /* reconectou pedindo o estado: responde na hora (com
@@ -14328,6 +14415,7 @@ function onRoomMessage(msg){
     if(isNewSpec||msg.sync){
       broadcastRoomState();
       broadcastSpecPacket(true);
+      publishPhotos(specTopic());
     }
     return;
   }
@@ -14337,6 +14425,17 @@ function onRoomMessage(msg){
       if(lp)roomPublish({kind:'look',id:msg.id,
         lookObj:msg.id===room.id?myLookObj():(lp.lookObj||null)},specTopic());
     }
+    return;
+  }
+  if(msg.kind==='photo'){
+    var pp2=room.players[msg.id];
+    if(pp2)pp2.photo=validPhoto(msg.photo)?msg.photo:'';
+    else if(msg.id)room.players[msg.id]={id:msg.id,name:'Jogador',
+      host:false,test:false,online:true,lastSeen:now,distance:0,
+      coins:0,finished:false,look:'',
+      photo:validPhoto(msg.photo)?msg.photo:''};
+    if(room.atFinal&&room.finalStandings)
+      showFinal(room.finalStandings,false);
     return;
   }
   if(msg.kind==='reject'){
@@ -14423,7 +14522,8 @@ function onRoomMessage(msg){
     room.hostSeen=now;room.hostGone=false;
     room.standings=assignPositions((msg.s||[]).map(function(a){
       var p=room.players[a[0]]||{};
-      return {id:a[0],name:p.name||'Jogador',test:!!p.test,
+      return {id:a[0],name:p.name||'Jogador',photo:p.photo||'',
+        test:!!p.test,
         online:a[4]!==0,finished:!!a[3],distance:a[1]||0,coins:a[2]||0,
         pos:a[5]||0};
     }));
@@ -14589,8 +14689,9 @@ function roomTick(dt){
       });
       room.finalStandings=computeStandings();
       room.finalDeadline=rnow+3500;
+      publishPhotos();
       roomPublish({kind:'final',hostId:room.id,
-        standings:room.finalStandings});
+        standings:finalMsg(room.finalStandings)});
       room.lastFinal=now;
       room.finalRepeatUntil=rnow+15000;
       broadcastRoomState();renderRoom();
@@ -14608,7 +14709,7 @@ function roomTick(dt){
       if(room.finalStandings&&rnow<room.finalRepeatUntil&&
          now-room.lastFinal>3000){
         roomPublish({kind:'final',hostId:room.id,
-          standings:room.finalStandings});
+          standings:finalMsg(room.finalStandings)});
         room.lastFinal=now;
       }
     }
@@ -15297,7 +15398,10 @@ function renderSpecStandings(entries){
     nm.textContent=e.name+(e.test?' (teste)':'')+(e.online?'':' 💤');
     var ds=document.createElement('span');ds.className='ds';
     ds.innerHTML=Math.floor(e.distance)+' m<small>🪙 '+e.coins+'</small>';
-    li.appendChild(pos);li.appendChild(nm);li.appendChild(ds);
+    li.appendChild(pos);
+    li.appendChild(photoEl(e.name,
+      e.photo||(spec.players[e.id]||{}).photo));
+    li.appendChild(nm);li.appendChild(ds);
     list.appendChild(li);
   });
   specEl('specMore').textContent=entries.length>10?
@@ -15327,7 +15431,10 @@ function showSpecFinal(entries){
       nm.textContent=e.name+(e.test?' (teste)':'');
       var ds=document.createElement('span');ds.className='pdist';
       ds.textContent=Math.floor(e.distance)+' m · '+e.coins+' moedas';
-      step.appendChild(medal);step.appendChild(nm);step.appendChild(ds);
+      step.appendChild(medal);
+      step.appendChild(photoEl(e.name,
+        e.photo||(spec.players[e.id]||{}).photo));
+      step.appendChild(nm);step.appendChild(ds);
       podium.appendChild(step);
     });
   });
@@ -15349,7 +15456,10 @@ function showSpecFinal(entries){
     nm.textContent=e.name+(e.test?' (corredor de teste)':'');
     var ds=document.createElement('span');
     ds.textContent=Math.floor(e.distance)+' m · 🪙 '+e.coins;
-    li.appendChild(pos);li.appendChild(nm);li.appendChild(ds);
+    li.appendChild(pos);
+    li.appendChild(photoEl(e.name,
+      e.photo||(spec.players[e.id]||{}).photo));
+    li.appendChild(nm);li.appendChild(ds);
     list.appendChild(li);
   });
   specEl('specFinalInfo').textContent=spec.test?'Corrida de teste':'';
@@ -15604,8 +15714,10 @@ function applySpecData(data){
   if(data.players){
     spec.players={};spec.order=[];
     data.players.forEach(function(p){
+      var oldP=spec.players[p.id]||{};
       spec.players[p.id]={id:p.id,name:p.name||'Jogador',host:!!p.host,
-        test:!!p.test,online:p.online!==false};
+        test:!!p.test,online:p.online!==false,
+        photo:validPhoto(p.photo)?p.photo:(oldP.photo||'')};
       spec.order.push(p.id);
     });
   }
@@ -15788,6 +15900,18 @@ function onSpecMessage(msg){
     renderSpecWaiting();
     return;
   }
+  if(msg.kind==='photo'){
+    if(spec.players[msg.id])
+      spec.players[msg.id].photo=validPhoto(msg.photo)?msg.photo:'';
+    else if(msg.id)spec.players[msg.id]={id:msg.id,name:'Jogador',
+      host:false,test:false,online:true,
+      photo:validPhoto(msg.photo)?msg.photo:''};
+    spec.lastStandingsUi=0;
+    if(spec.phase==='finished'&&spec.entries.length)
+      showSpecFinal(spec.entries);
+    else if(spec.entries.length)renderSpecStandings(spec.entries);
+    return;
+  }
   if(msg.kind==='look'){
     var valid=validateLook(msg.lookObj);
     if(valid){
@@ -15832,14 +15956,17 @@ function onSpecMessage(msg){
     if(msg.players){
       spec.players={};spec.order=[];
       msg.players.forEach(function(p){
+        var oldP2=spec.players[p.id]||{};
         spec.players[p.id]={id:p.id,name:p.name||'Jogador',host:!!p.host,
-          test:!!p.test,online:p.online!==false};
+          test:!!p.test,online:p.online!==false,
+          photo:validPhoto(p.photo)?p.photo:(oldP2.photo||'')};
         spec.order.push(p.id);
       });
     }
     var entries=assignPositions((msg.s||[]).map(function(a){
       var p=spec.players[a[0]]||{};
-      return {id:a[0],name:p.name||'Jogador',test:!!p.test,
+      return {id:a[0],name:p.name||'Jogador',photo:p.photo||'',
+        test:!!p.test,
         online:a[4]!==0,finished:!!a[3],distance:a[1]||0,coins:a[2]||0,
         pos:a[5]||0};
     }));
@@ -17221,10 +17348,10 @@ var runTrack={active:false,room:false,distCredited:0,coinsCredited:0,
 function defaultSave(){
   return {coins:0,owned:[],upgrades:{magnet:0,gas:0,shield:0,boots:0,
       double:0,wing:0},upgradeLevelsV:2,
-    name:'',playerId:'',sound:true,tutorialSeen:false,look:null,
+    name:'',photo:'',playerId:'',sound:true,tutorialSeen:false,look:null,
     stats:{totalDist:0,soloDist:0,coinsCollected:0,itemsUsed:0,
       roomRaces:0,soloRuns:0,bestSolo:0},
-    missionsClaimed:{},
+    missionsClaimed:{},missionCycle:null,
     daily:{date:'',soloDist:0,coins:0,items:0,roomRaces:0,bestSolo:0,
       claimed:false}};
 }
@@ -17265,8 +17392,17 @@ function loadSave(){
   if(!SAVE.playerId)
     SAVE.playerId='jogador-'+Date.now().toString(36)+
       Math.random().toString(36).slice(2,9);
+  if(!validPhoto(SAVE.photo))SAVE.photo='';
   ensureDaily();
   if(SAVE.look)applySavedLook(SAVE.look);
+  /* estilo de cabelo equipado de antes de ele ir para a LOJA fica
+     desbloqueado de graça: ninguém perde o visual que já usava */
+  ['menino','menina'].forEach(function(g){
+    var id=S[g].cabelo;
+    if(!isFreePiece(g,'cabelo',id)&&!ownsKey(pieceKey(g,'cabelo',id)))
+      SAVE.owned.push(pieceKey(g,'cabelo',id));
+  });
+  if(!isOwnedMouth(S.boca))SAVE.owned.push('boca:'+S.boca);
   persistSave();
 }
 function ensureDaily(){
@@ -17335,7 +17471,7 @@ function setScreen(name){
   document.body.setAttribute('data-screen',name);
   var title=document.getElementById('screenTitle');
   if(title&&SCREEN_TITLES[name])title.textContent=SCREEN_TITLES[name];
-  if(name!=='avatar')closeEmotes();
+  if(name!=='avatar'&&name!=='menu')closeEmotes();
   if(name==='loja')renderShop();
   if(name==='missoes')renderMissions();
   if(name==='ranking')openRanking();
@@ -17372,8 +17508,10 @@ document.getElementById('emotesBtn').addEventListener('click',function(){
 });
 
 /* ---------- posse das skins ----------
-   Grátis: tons de pele, cabelo, boca, lenço e a roupa inicial
-   (peça inicial de cada parte, na cor inicial). O resto é da LOJA. */
+   Grátis: tons de pele, cor do cabelo, lenço e a peça inicial de
+   cada parte (o 1º estilo de cabelo de cada um, a 1ª boca, roupa
+   inicial na cor inicial). Os demais cabelos/bocas e o resto são
+   da LOJA. */
 var FREE_COLORS={cimaCor:'#2e7d4f',baixoCor:'#2b4c7e',peCor:'#f2f0eb',
   mochilaCor:'#2e7d4f',oculosCor:'#26303a'};
 function pieceKey(g,slot,id){return 'peca:'+g+':'+slot+':'+id;}
@@ -17392,8 +17530,17 @@ function isOwnedGlasses(type){
   return type==='sem'||ownsKey('oculos:'+type);
 }
 function ownsBackpack(){return ownsKey('mochila');}
+var MOUTH_PRICES={aberto:200,neutro:100,surpresa:150};
+function isOwnedMouth(id){
+  return id===BOCAS[0][0]||ownsKey('boca:'+id);
+}
+function lockMouth(id){
+  return isOwnedMouth(id)?0:(MOUTH_PRICES[id]||150);
+}
 var GLASSES_PRICES={grau:300,sol:450,velocista:500};
 var PIECE_PRICES={
+  cab_social:250,cab_espetado:300,cab_moicano:400,cab_curto:350,
+  cab_chapeu:450,cab_liso:300,cab_coque:350,cab_rabo:300,
   cima_moletom:500,cima_regata:300,cima_colete:450,cima_terno:700,
   cima_trilha:550,cima_camiseta:350,cima_curta:300,cima_vestido:600,
   cima_vestidolongo:650,cima_blazer:600,
@@ -17456,7 +17603,7 @@ document.getElementById('shopTabUpgrades').addEventListener('click',
 
 function buildSkins(){
   var g=S.genero,cat=CATALOG[g],groups=[];
-  function pieceItems(slot,order,names){
+  function pieceItems(slot,order,names,emoji){
     var items=[];
     var ids=order||cat[slot].map(function(p){return p[0];});
     ids.forEach(function(id){
@@ -17465,12 +17612,20 @@ function buildSkins(){
       if(!found||isFreePiece(g,slot,id))return;
       items.push({key:pieceKey(g,slot,id),
         name:(names&&names[id])||found[1],price:piecePrice(id),
-        thumb:id,emoji:'👕',
+        thumb:id,emoji:emoji||'👕',
         equipped:function(){return S[g][slot]===id;},
         equip:function(){S[g][slot]=id;}});
     });
     return items;
   }
+  groups.push({title:'💇 Estilo do cabelo — '+(g==='menina'?'menina':'menino'),
+    items:pieceItems('cabelo',null,null,'💇'),hair:true});
+  groups.push({title:'😊 Boca',hair:true,items:BOCAS.slice(1).map(function(b){
+    return {key:'boca:'+b[0],name:b[1],price:MOUTH_PRICES[b[0]]||150,
+      svg:b[2],emoji:'😊',
+      equipped:function(){return S.boca===b[0];},
+      equip:function(){S.boca=b[0];}};
+  })});
   groups.push({title:'👕 Parte de cima — '+(g==='menina'?'menina':'menino'),
     items:pieceItems('cima')});
   var baixoItems=[{key:colorKey('baixoCor','#2e6fd8'),name:'Calça azul',
@@ -17558,16 +17713,18 @@ function renderShop(){
     var h=document.createElement('h3');h.textContent=group.title;
     sec.appendChild(h);
     var grid=document.createElement('div');
-    grid.className='shop-grid'+(group.colors?' shop-grid-colors':'');
+    grid.className='shop-grid'+(group.colors?' shop-grid-colors':
+      group.hair?' shop-grid-hair':'');
     group.items.forEach(function(item){
       var owned=ownsKey(item.key);
       var equipped=owned&&item.equipped();
       var card=document.createElement('div');
-      card.className='skin-card'+(item.swatch?' color-card':'')+
+      card.className='skin-card'+(item.swatch||group.hair?' color-card':'')+
         (equipped?' equipped':'');
       card.setAttribute('data-shop-key',item.key);
       var th=document.createElement('div');th.className='skin-thumb';
-      if(item.swatch){
+      if(item.svg){th.innerHTML=item.svg;
+      }else if(item.swatch){
         var sw=document.createElement('span');sw.className='swatch-big';
         sw.style.background=item.swatch;th.appendChild(sw);
       }else if(item.thumb&&thumbs[item.thumb]){
@@ -17741,33 +17898,100 @@ function bootsJumpVy(){
   return 11.2+itemLevel('boots')*0.55;
 }
 
-/* ---------- missões ---------- */
-var MISSIONS=[
-  {id:'dist1',icon:'🏃',title:'Primeiros passos',
-    desc:'Corra 1.000 m no total (sozinho ou na sala).',
-    goal:1000,reward:100,metric:function(){return SAVE.stats.totalDist;}},
-  {id:'coins1',icon:'🪙',title:'Catador de moedas',
-    desc:'Pegue 100 moedas nas corridas.',
-    goal:100,reward:120,metric:function(){return SAVE.stats.coinsCollected;}},
-  {id:'items1',icon:'🧲',title:'Amigo dos itens',
-    desc:'Pegue 10 itens de ajuda no caminho.',
-    goal:10,reward:150,metric:function(){return SAVE.stats.itemsUsed;}},
-  {id:'room1',icon:'👥',title:'Corrida com a turma',
-    desc:'Termine 1 corrida em sala com código.',
-    goal:1,reward:150,metric:function(){return SAVE.stats.roomRaces;}},
-  {id:'best1',icon:'🏆',title:'Longe, bem longe',
-    desc:'Chegue a 800 m numa corrida sozinho.',
-    goal:800,reward:200,metric:function(){return SAVE.stats.bestSolo;}},
-  {id:'dist2',icon:'🌳',title:'Desbravador da trilha',
-    desc:'Corra 5.000 m no total.',
-    goal:5000,reward:300,metric:function(){return SAVE.stats.totalDist;}},
-  {id:'room5',icon:'🏁',title:'Presença garantida',
-    desc:'Termine 5 corridas em sala.',
-    goal:5,reward:400,metric:function(){return SAVE.stats.roomRaces;}},
-  {id:'dist3',icon:'🔥',title:'Lenda da trilha',
-    desc:'Corra 15.000 m no total.',
-    goal:15000,reward:600,metric:function(){return SAVE.stats.totalDist;}}
-];
+/* ---------- missões em ciclos ----------
+   Ao resgatar todas as missões do ciclo, um novo ciclo começa na
+   hora, com missões sorteadas (objetivos e recompensas variados,
+   sem repetir o mesmo conjunto seguido) e progresso zerado: o
+   progresso conta só o que foi feito dentro do ciclo. O 1º ciclo
+   é o conjunto de sempre, com o progresso e os resgates que a
+   pessoa já tinha. */
+var MISSION_TYPES={
+  dist:{icon:'🏃',title:'Desbravador da trilha',
+    goals:[[800,90],[1200,130],[1800,190],[2500,260],[3500,350]],
+    desc:function(g){return 'Corra '+fmtNum(g)+' m no total (sozinho ou na sala).';}},
+  coins:{icon:'🪙',title:'Catador de moedas',
+    goals:[[60,90],[100,140],[150,200],[220,280]],
+    desc:function(g){return 'Pegue '+fmtNum(g)+' moedas nas corridas.';}},
+  items:{icon:'🧲',title:'Amigo dos itens',
+    goals:[[6,90],[10,140],[15,200],[22,280]],
+    desc:function(g){return 'Pegue '+fmtNum(g)+' itens de ajuda no caminho.';}},
+  room:{icon:'👥',title:'Corrida com a turma',
+    goals:[[1,150],[2,250],[3,350]],
+    desc:function(g){return g===1?'Termine 1 corrida em sala com código.':
+      'Termine '+g+' corridas em sala.';}},
+  solo:{icon:'🌳',title:'Treino na trilha',
+    goals:[[2,80],[3,120],[5,180]],
+    desc:function(g){return 'Termine '+g+' corridas sozinho.';}},
+  best:{icon:'🏆',title:'Longe, bem longe',
+    goals:[[500,150],[700,220],[900,300],[1100,380]],
+    desc:function(g){return 'Chegue a '+fmtNum(g)+' m numa corrida sozinho.';}}
+};
+function missionBase(){
+  return {dist:SAVE.stats.totalDist,coins:SAVE.stats.coinsCollected,
+    items:SAVE.stats.itemsUsed,room:SAVE.stats.roomRaces,
+    solo:SAVE.stats.soloRuns};
+}
+function drawMissionCycle(prevSig){
+  var types=Object.keys(MISSION_TYPES),list,sig,tries=0;
+  do{
+    list=types.map(function(type){
+      var goals=MISSION_TYPES[type].goals;
+      var pick=goals[Math.floor(Math.random()*goals.length)];
+      return {id:type,type:type,goal:pick[0],reward:pick[1]};
+    });
+    /* embaralha a ordem de apresentação */
+    for(var i=list.length-1;i>0;i--){
+      var j=Math.floor(Math.random()*(i+1));
+      var tmp=list[i];list[i]=list[j];list[j]=tmp;
+    }
+    sig=list.map(function(m){return m.type+':'+m.goal;}).sort().join('|');
+    tries++;
+  }while(sig===prevSig&&tries<20);
+  return list;
+}
+function ensureMissionCycle(){
+  var c=SAVE.missionCycle;
+  if(c&&Array.isArray(c.list)&&c.list.length&&c.base&&c.claimed)return c;
+  /* 1º ciclo: as missões de sempre, progresso e resgates atuais */
+  var legacy=[
+    ['dist1','dist',1000,100,'🏃','Primeiros passos'],
+    ['coins1','coins',100,120,'🪙','Catador de moedas'],
+    ['items1','items',10,150,'🧲','Amigo dos itens'],
+    ['room1','room',1,150,'👥','Corrida com a turma'],
+    ['best1','best',800,200,'🏆','Longe, bem longe'],
+    ['dist2','dist',5000,300,'🌳','Desbravador da trilha'],
+    ['room5','room',5,400,'🏁','Presença garantida'],
+    ['dist3','dist',15000,600,'🔥','Lenda da trilha']];
+  var claimed={};
+  legacy.forEach(function(m){
+    if(SAVE.missionsClaimed&&SAVE.missionsClaimed[m[0]])claimed[m[0]]=true;
+  });
+  SAVE.missionCycle={n:1,
+    list:legacy.map(function(m){
+      return {id:m[0],type:m[1],goal:m[2],reward:m[3],
+        icon:m[4],title:m[5]};}),
+    base:{dist:0,coins:0,items:0,room:0,solo:0},
+    best:SAVE.stats.bestSolo,claimed:claimed};
+  return SAVE.missionCycle;
+}
+function missionProgress(m){
+  var c=ensureMissionCycle();
+  if(m.type==='best')return Math.floor(c.best||0);
+  var now={dist:SAVE.stats.totalDist,coins:SAVE.stats.coinsCollected,
+    items:SAVE.stats.itemsUsed,room:SAVE.stats.roomRaces,
+    solo:SAVE.stats.soloRuns}[m.type]||0;
+  return Math.max(0,Math.floor(now-(c.base[m.type]||0)));
+}
+function rollMissionCycleIfDone(){
+  var c=ensureMissionCycle();
+  var all=c.list.every(function(m){return c.claimed[m.id];});
+  if(!all)return false;
+  var sig=c.list.map(function(m){return m.type+':'+m.goal;}).sort().join('|');
+  SAVE.missionCycle={n:(c.n||1)+1,list:drawMissionCycle(sig),
+    base:missionBase(),best:0,claimed:{}};
+  persistSave();
+  return true;
+}
 function missionCard(icon,title,desc,progress,goal,reward,claimed,onClaim){
   var done=progress>=goal;
   var card=document.createElement('div');
@@ -17801,19 +18025,123 @@ function missionCard(icon,title,desc,progress,goal,reward,claimed,onClaim){
 }
 function renderMissions(){
   paintCoins();
+  rollMissionCycleIfDone();
+  var c=ensureMissionCycle();
+  var chip=document.getElementById('missionCycle');
+  if(chip)chip.textContent='🔄 Ciclo '+c.n;
   var box=document.getElementById('missionList');
   box.innerHTML='';
-  MISSIONS.forEach(function(m){
-    box.appendChild(missionCard(m.icon,m.title,m.desc,m.metric(),
-      m.goal,m.reward,!!SAVE.missionsClaimed[m.id],function(){
-        if(SAVE.missionsClaimed[m.id]||m.metric()<m.goal)return;
-        SAVE.missionsClaimed[m.id]=true;
+  c.list.forEach(function(m){
+    var def=MISSION_TYPES[m.type];
+    box.appendChild(missionCard(m.icon||def.icon,m.title||def.title,
+      def.desc(m.goal),
+      missionProgress(m),m.goal,m.reward,!!c.claimed[m.id],function(){
+        var cy=ensureMissionCycle();
+        if(cy.claimed[m.id]||missionProgress(m)<m.goal)return;
+        cy.claimed[m.id]=true;
         SAVE.coins+=m.reward;
-        persistSave();paintCoins();renderMissions();
+        persistSave();paintCoins();
         beep(880,0.14,'sine',0.11);beep(1320,0.2,'sine',0.1,0.1);
+        /* resgatou a última: o próximo ciclo sorteado já entra */
+        renderMissions();
       }));
   });
 }
+/* ---------- foto de perfil ----------
+   Guardada neste aparelho já reduzida (quadrada, JPEG leve) para
+   viajar junto do nome no ranking e na sala sem pesar a rede com
+   50 pessoas. Sem foto, aparecem as iniciais do nome. */
+function validPhoto(v){
+  return typeof v==='string'&&v.length<=12000&&
+    /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v);
+}
+function myPhoto(){
+  return SAVE&&validPhoto(SAVE.photo)?SAVE.photo:'';
+}
+function initialsOf(name){
+  var parts=String(name||'').trim().split(/\s+/).filter(Boolean);
+  if(!parts.length)return '?';
+  var a=parts[0].charAt(0);
+  var b=parts.length>1?parts[parts.length-1].charAt(0):'';
+  return (a+b).toUpperCase();
+}
+function photoEl(name,photo,cls){
+  var el=document.createElement('span');
+  el.className='avatar-photo'+(cls?' '+cls:'');
+  if(validPhoto(photo)){
+    var img=document.createElement('img');
+    img.src=photo;img.alt='';el.appendChild(img);
+  }else el.textContent=initialsOf(name);
+  return el;
+}
+function paintPhoto(){
+  var prev=document.getElementById('photoPreview');
+  if(!prev||!SAVE)return;
+  prev.innerHTML='';
+  var photo=myPhoto();
+  if(photo){
+    var img=document.createElement('img');
+    img.src=photo;img.alt='';prev.appendChild(img);
+  }else prev.textContent=initialsOf(SAVE.name);
+  document.getElementById('photoPickBtn').textContent=
+    photo?'📷 Trocar foto':'📷 Escolher foto';
+  document.getElementById('photoRemoveBtn').hidden=!photo;
+}
+function setPhoto(photo){
+  SAVE.photo=validPhoto(photo)?photo:'';
+  persistSave();paintPhoto();
+  /* ranking e sala passam a mostrar a foto nova */
+  publishSoloRecord();
+  if(typeof room!=='undefined'&&room.active&&!room.hostSpec)
+    publishPresence(true);
+  if(typeof room!=='undefined'&&room.active&&room.host)
+    publishPhotos();
+}
+/* foto grande do aparelho vira miniatura quadrada leve:
+   recorta o centro, reduz e comprime até caber no limite */
+function shrinkPhoto(file,done){
+  var url=URL.createObjectURL(file);
+  var img=new Image();
+  img.onload=function(){
+    try{
+      var side=Math.min(img.naturalWidth,img.naturalHeight);
+      if(!side)throw new Error('sem imagem');
+      var sx=(img.naturalWidth-side)/2,sy=(img.naturalHeight-side)/2;
+      var sizes=[96,80,64],out='';
+      for(var i=0;i<sizes.length&&!out;i++){
+        var cv=document.createElement('canvas');
+        cv.width=sizes[i];cv.height=sizes[i];
+        cv.getContext('2d').drawImage(img,sx,sy,side,side,
+          0,0,sizes[i],sizes[i]);
+        var qs=[0.72,0.6,0.48,0.38];
+        for(var j=0;j<qs.length;j++){
+          var data=cv.toDataURL('image/jpeg',qs[j]);
+          if(data.length<=8000){out=data;break;}
+        }
+      }
+      if(!out)out=cv.toDataURL('image/jpeg',0.35);
+      done(validPhoto(out)?out:'');
+    }catch(e){done('');}
+    URL.revokeObjectURL(url);
+  };
+  img.onerror=function(){URL.revokeObjectURL(url);done('');};
+  img.src=url;
+}
+document.getElementById('photoPickBtn').addEventListener('click',function(){
+  document.getElementById('photoFile').click();
+});
+document.getElementById('photoFile').addEventListener('change',function(){
+  var file=this.files&&this.files[0];
+  this.value='';
+  if(!file)return;
+  shrinkPhoto(file,function(photo){
+    if(photo)setPhoto(photo);
+  });
+});
+document.getElementById('photoRemoveBtn').addEventListener('click',function(){
+  setPhoto('');
+});
+
 /* ---------- nome e som ---------- */
 function setPlayerName(name,fromEl){
   name=(name||'').trim().slice(0,18);
@@ -17824,6 +18152,7 @@ function setPlayerName(name,fromEl){
   });
   var row=document.getElementById('rankNameRow');
   if(row)row.hidden=!!name;
+  paintPhoto();
 }
 ['playerName','configName','rankName'].forEach(function(id){
   var el=document.getElementById(id);
@@ -17853,6 +18182,7 @@ function paintConfig(){
   if(off)off.className=G.sound?'':'on';
   var cn=document.getElementById('configName');
   if(cn&&document.activeElement!==cn)cn.value=SAVE.name||'';
+  paintPhoto();
 }
 document.getElementById('soundOnBtn').addEventListener('click',
   function(){setSound(true);});
@@ -17885,6 +18215,8 @@ function creditRun(final){
       SAVE.stats.bestSolo=Math.floor(G.distance);
     if(G.distance>SAVE.daily.bestSolo)
       SAVE.daily.bestSolo=Math.floor(G.distance);
+    var mc=ensureMissionCycle();
+    if(G.distance>(mc.best||0))mc.best=Math.floor(G.distance);
   }
   if(final&&!runTrack.balanceDone){
     runTrack.balanceDone=true;
@@ -17923,7 +18255,7 @@ var RANK_TOPIC='arqueiros-trilha/v1/ranking-solo';
 var rankClient=null,rankRecords={},rankConnected=false,rankOpenedAt=0;
 function rankRecordMsg(){
   return {kind:'soloRecord',id:SAVE.playerId,name:SAVE.name,
-    dist:Math.floor(SAVE.stats.bestSolo),
+    photo:myPhoto(),dist:Math.floor(SAVE.stats.bestSolo),
     coins:SAVE.stats.coinsCollected,at:Date.now()};
 }
 function publishSoloRecord(){
@@ -17958,8 +18290,13 @@ function openRanking(){
       var name=String(msg.name||'').trim().slice(0,18);
       if(!msg.id||!name||dist<=0||dist>50000)return;
       var old=rankRecords[msg.id];
+      var photo=validPhoto(msg.photo)?msg.photo:'';
       if(!old||dist>old.dist)
-        rankRecords[msg.id]={id:msg.id,name:name,dist:dist};
+        rankRecords[msg.id]={id:msg.id,name:name,photo:photo,dist:dist,
+          at:+msg.at||0};
+      else if((+msg.at||0)>=(old.at||0)){
+        old.name=name;old.photo=photo;old.at=+msg.at||0;
+      }
       renderRanking();
     },
     function(status){
@@ -17981,8 +18318,11 @@ function renderRanking(){
   });
   if(SAVE.name&&SAVE.stats.bestSolo>0&&
      !entries.some(function(e){return e.id===SAVE.playerId;}))
-    entries.push({id:SAVE.playerId,name:SAVE.name,
+    entries.push({id:SAVE.playerId,name:SAVE.name,photo:myPhoto(),
       dist:Math.floor(SAVE.stats.bestSolo)});
+  entries.forEach(function(e){
+    if(e.id===SAVE.playerId)e.photo=myPhoto();
+  });
   entries.sort(function(a,b){return b.dist-a.dist;});
   entries.forEach(function(e,i){
     e.pos=(i>0&&e.dist===entries[i-1].dist)?entries[i-1].pos:i+1;
@@ -18009,7 +18349,9 @@ function renderRanking(){
       nm.textContent=e.name+(e.id===SAVE.playerId?' (você)':'');
       var ds=document.createElement('span');ds.className='rdist';
       ds.textContent=fmtNum(e.dist)+' m';
-      step.appendChild(medal);step.appendChild(nm);step.appendChild(ds);
+      step.appendChild(medal);
+      step.appendChild(photoEl(e.name,e.photo));
+      step.appendChild(nm);step.appendChild(ds);
       podium.appendChild(step);
     });
   });
@@ -18024,7 +18366,9 @@ function renderRanking(){
     nm.textContent=e.name+(e.id===SAVE.playerId?' (você)':'');
     var ds=document.createElement('span');
     ds.textContent=fmtNum(e.dist)+' m';
-    li.appendChild(pos);li.appendChild(nm);li.appendChild(ds);
+    li.appendChild(pos);
+    li.appendChild(photoEl(e.name,e.photo));
+    li.appendChild(nm);li.appendChild(ds);
     list.appendChild(li);
   });
   body.appendChild(list);
