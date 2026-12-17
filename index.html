@@ -1213,6 +1213,13 @@
   .shop-note{background:#fff3c4;border:3px dashed #e0b84e;color:#6b4d00;
     border-radius:16px;font-weight:600}
   .shop-msg{color:var(--forest);font-weight:700}
+  /* aviso da loja acompanha a rolagem: quem tocou num item lá embaixo
+     (sem saldo, compra feita) vê a resposta na hora, sem voltar ao topo */
+  #sec-loja .shop-msg{position:sticky;top:0;z-index:6}
+  #sec-loja .shop-msg:not(:empty){
+    background:var(--cream);border:2px solid #e9dcbc;border-radius:14px;
+    padding:9px 12px;box-shadow:0 6px 16px rgba(90,60,20,.18)}
+  .skin-card{cursor:pointer}
   .shop-group h3{font-size:16.5px;font-weight:700;color:var(--forest);
     display:flex;align-items:center;gap:8px}
   .shop-group h3::before{content:"";width:9px;height:20px;border-radius:99px;
@@ -13081,6 +13088,9 @@ function startCountdown(opts){
   /* sala ou sozinho se decide ANTES de montar a trilha: o plano de
      itens (mais cedo na sala) já nasce certo desde o primeiro item */
   G.roomRace=!!opts.room;
+  /* quem corre nunca herda a marca de espectador/telão de antes:
+     ela desligaria o crédito das moedas da corrida */
+  G.spectator=false;G.specFF=false;
   resetRace(opts.seed);
   beginRunTrack(G.roomRace);
   G.raceDuration=opts.duration||0;
@@ -14042,7 +14052,10 @@ function showFinal(standings,provisional){
     list.appendChild(li);
   });
   document.getElementById('finalInfo').textContent=provisional?
-    'Conferindo a classificação…':'';
+    'Conferindo a classificação…':
+    (room.enteredRace&&SAVE?
+      '🪙 +'+fmtNum(G.coinCount)+' moedas · saldo '+
+        fmtNum(SAVE.coins):'');
   var again=document.getElementById('againBtn');
   again.disabled=false;
   again.textContent=room.host?'🏃 Correr de novo':'Esperar na sala';
@@ -14077,6 +14090,9 @@ function currentPose(){
 }
 function publishProgress(finished){
   if(!room.enteredRace)return;
+  /* salva as moedas coletadas até aqui no saldo (sem duplicar):
+     o progresso de rotina já passa por aqui cerca de 1x por segundo */
+  creditRun(false);
   var me=ensureSelfPlayer();
   me.distance=G.distance;me.coins=G.coinCount;me.finished=!!finished;
   me.pose=currentPose();
@@ -14246,7 +14262,9 @@ function maybeEnterRoomRace(){
     renderRoomHud();
     clearTimeout(room.finishTimer);
     room.finishTimer=setTimeout(function(){
-      if(room.phase==='racing'&&room.enteredRace&&G.state!=='finished')
+      /* vale mesmo se o pódio já chegou (phase 'finished'): fechar a
+         corrida local é o que credita as moedas no saldo */
+      if(room.enteredRace&&!room.finishedLocal&&G.state!=='finished')
         finishLocalRace();
     },Math.max(0,room.endAt-roomNow()));
   }
@@ -14523,6 +14541,12 @@ function onRoomMessage(msg){
   if(msg.kind==='final'){
     if(room.host)return;
     room.hostSeen=now;room.hostGone=false;
+    /* o pódio pode chegar antes do fim local (aparelho lento ou
+       relógio adiantado de quem criou): fecha a corrida aqui e
+       credita as moedas no saldo antes de mostrar o resultado —
+       sem isso a corrida seguia atrás do cartão e as moedas só
+       entravam ao sair, ou se perdiam fechando o jogo no pódio */
+    if(room.enteredRace&&!room.finishedLocal)finishLocalRace();
     room.phase='finished';
     showFinal(msg.standings||computeStandings(),false);
     renderRoom();
@@ -14700,6 +14724,9 @@ function roomTick(dt){
           standings:finalMsg(room.finalStandings)});
         room.lastFinal=now;
       }
+    }
+    else if(room.enteredRace&&!room.finishedLocal){
+      finishLocalRace();
     }
     else if(room.atFinal&&document.getElementById('finalInfo')
         .textContent.indexOf('Conferindo')===0&&rnow>=room.finalDeadline){
@@ -17332,7 +17359,7 @@ window.addEventListener('resize',resize);
 var SAVE_KEY='arqueiros-trilha-save-v1';
 var SAVE=null;
 var runTrack={active:false,room:false,distCredited:0,coinsCredited:0,
-  balanceDone:false};
+  balanceCredited:0,balanceDone:false};
 function defaultSave(){
   return {coins:0,owned:[],upgrades:{magnet:0,gas:0,shield:0,boots:0,
       double:0,wing:0},upgradeLevelsV:2,
@@ -17741,7 +17768,11 @@ function renderShop(){
       btn.setAttribute('aria-label',(equipped?'Equipado: ':
         owned?'Equipar ':'Comprar ')+item.name+
         (owned?'':' por '+fmtNum(item.price)+' moedas'));
-      btn.addEventListener('click',function(){buyOrEquip(item);});
+      btn.addEventListener('click',function(e){
+        e.stopPropagation();buyOrEquip(item);});
+      /* tocar na foto ou no nome do item compra/equipa igual ao botão:
+         o cartão inteiro é o alvo, não só a faixa do preço */
+      card.addEventListener('click',function(){buyOrEquip(item);});
       card.appendChild(btn);
       grid.appendChild(card);
     });
@@ -17751,6 +17782,7 @@ function renderShop(){
   if(shopTab==='upgrades')renderUpgrades();
 }
 function buyOrEquip(item){
+  var bought=false;
   if(!ownsKey(item.key)){
     if(SAVE.coins<item.price){
       shopMessage('🪙 Moedas insuficientes para '+item.name+': custa '+
@@ -17762,15 +17794,21 @@ function buyOrEquip(item){
     }
     SAVE.coins-=item.price;
     SAVE.owned.push(item.key);
+    bought=true;
+  }
+  /* equipa, salva no aparelho e pinta o saldo ANTES de avisar/tocar
+     som: a compra vale mesmo se o redesenho do avatar falhar */
+  item.equip();
+  saveLook();persistSave();paintCoins();
+  if(bought){
     shopMessage('🎉 Você comprou '+item.name+' por '+
       fmtNum(item.price)+' moedas e já equipou no avatar!',false);
     beep(880,0.14,'sine',0.11);beep(1320,0.2,'sine',0.1,0.1);
   }else{
     shopMessage('✓ '+item.name+' equipado no avatar.',false);
   }
-  item.equip();
-  saveLook();persistSave();paintCoins();
-  refresh();renderShop();
+  try{refresh();}catch(e){/* avatar redesenha na próxima tela */}
+  renderShop();
 }
 
 /* ---------- loja: melhorias dos itens do caminho ----------
@@ -18185,7 +18223,7 @@ document.getElementById('soundOffBtn').addEventListener('click',
    do dia, sem contar duas vezes. */
 function beginRunTrack(roomRace){
   runTrack={active:true,room:!!roomRace,distCredited:0,coinsCredited:0,
-    balanceDone:false};
+    balanceCredited:0,balanceDone:false};
   paintTutorial();
 }
 function creditRun(final){
@@ -18208,9 +18246,23 @@ function creditRun(final){
     var mc=ensureMissionCycle();
     if(G.distance>(mc.best||0))mc.best=Math.floor(G.distance);
   }
+  if(runTrack.room){
+    /* sala: as moedas entram no saldo durante a corrida, em
+       parcelas conferidas pelo total já creditado — fechar o jogo,
+       sair ou reconectar não perde nem duplica nenhuma moeda, e ao
+       fim o saldo subiu exatamente o total coletado, uma vez só */
+    var dBal=Math.max(0,G.coinCount-runTrack.balanceCredited);
+    if(dBal){
+      SAVE.coins+=dBal;
+      runTrack.balanceCredited=G.coinCount;
+    }
+  }
   if(final&&!runTrack.balanceDone){
     runTrack.balanceDone=true;
-    SAVE.coins+=G.coinCount;
+    if(!runTrack.room){
+      SAVE.coins+=Math.max(0,G.coinCount-runTrack.balanceCredited);
+      runTrack.balanceCredited=G.coinCount;
+    }
     if(runTrack.room){
       if(G.distance>0){SAVE.stats.roomRaces++;SAVE.daily.roomRaces++;}
     }else{
@@ -18223,6 +18275,16 @@ function creditRun(final){
   }
   persistSave();paintCoins();
 }
+/* fechou/escondeu o jogo no meio da corrida de sala: as moedas já
+   coletadas ficam salvas no saldo; ao voltar, a corrida continua e
+   só as novas moedas somam (o total creditado é conferido) */
+function creditRoomOnHide(){
+  if(runTrack.active&&runTrack.room&&!G.spectator)creditRun(false);
+}
+window.addEventListener('pagehide',creditRoomOnHide);
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden)creditRoomOnHide();
+});
 function noteItemPickup(){
   if(!SAVE||G.spectator)return;
   ensureDaily();
