@@ -403,6 +403,7 @@
     padding:14px;font-weight:900;font-size:17px;margin-top:10px;
     font-variant-numeric:tabular-nums}
   #reviveBtn{background:#227544;color:#fff}
+  #reviveBtn[hidden]{display:none!important}
   #deathQuitBtn{background:var(--soft);color:var(--navy)}
   @media (max-width:640px){
     .hud-stat{font-size:16px;padding:7px 13px}
@@ -7999,15 +8000,24 @@ function poseRunner(dt,speedNorm){
    naquela partida. O contador da partida zera e volta a juntar
    dali; o saldo guardado de partidas anteriores não é tocado.
    Morreu de novo na mesma corrida, paga de novo tudo o que
-   juntou desde o último reviver. Com 0 moedas na partida,
-   reviver custa 0. Na sala não há morte nem reviver: tropeça,
+   juntou desde o último reviver. Só revive com pelo menos
+   10 moedas juntadas na partida desde o último reviver (ou
+   desde o início, na primeira morte), pagando todas; com
+   menos de 10, só resta voltar ao menu, guardando as moedas
+   juntadas no saldo. Na sala não há morte nem reviver: tropeça,
    fica lento e segue, igual para todos. */
 function isSoloRace(){
   return mode==='game'&&!G.roomRace&&!G.spectator;
 }
+var REVIVE_MIN_COINS=10;
 function revivePrice(){
   /* o preço é tudo o que a partida juntou até aqui */
   return G.coinCount;
+}
+function canRevive(){
+  /* coinCount zera a cada reviver: é o juntado desde o último
+     reviver (ou desde o início, na primeira morte) */
+  return G.coinCount>=REVIVE_MIN_COINS;
 }
 function dieSolo(){
   G.dead=true;
@@ -8019,8 +8029,10 @@ function dieSolo(){
   document.getElementById('deathDist').textContent=
     fmtNum(Math.floor(G.distance))+' m';
   document.getElementById('deathCoins').textContent=fmtNum(G.coinCount);
-  document.getElementById('reviveBtn').innerHTML=
-    '❤️ Reviver · 🪙 '+fmtNum(revivePrice());
+  var reviveBtn=document.getElementById('reviveBtn');
+  reviveBtn.innerHTML='❤️ Reviver · 🪙 '+fmtNum(revivePrice());
+  /* com menos de 10 moedas da partida, sem reviver: só o menu */
+  reviveBtn.hidden=!canRevive();
   toastEl.className='';G.toastT=0;
   deathCard.hidden=false;
   beep(220,0.35,'sawtooth',0.1);
@@ -8028,7 +8040,7 @@ function dieSolo(){
   beep(110,0.6,'sawtooth',0.1,0.48);
 }
 function reviveSolo(){
-  if(!G.dead||!isSoloRace())return false;
+  if(!G.dead||!isSoloRace()||!canRevive())return false;
   /* perde todas as moedas da partida; o saldo antigo fica intacto */
   var paid=G.coinCount;
   G.coinCount=0;
