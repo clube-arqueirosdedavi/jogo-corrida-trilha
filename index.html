@@ -825,11 +825,6 @@
   .rank-empty{text-align:center;color:var(--muted);font-size:15px;line-height:1.55;
     padding:26px 14px;background:var(--soft);border-radius:16px}
   .rank-status{font-weight:800;color:var(--navy);font-size:13.5px;margin:0 0 12px}
-  .name-row{display:flex;gap:8px;margin-bottom:12px}
-  .name-row input{flex:1;min-width:0;border:2px solid var(--line);border-radius:12px;
-    padding:11px 12px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
-  .name-row button{border:0;border-radius:12px;padding:11px 16px;font-weight:900;
-    background:var(--navy);color:#fff}
   /* configurações */
   .config-card{border:2px solid var(--line);border-radius:18px;padding:14px;
     margin-bottom:14px;background:#fff}
@@ -1151,10 +1146,10 @@
   .room-card{padding:16px}
   .room-card h2{font-size:22px;font-weight:700;color:var(--forest);margin:0 0 12px}
   .room-card label{font-size:14px;font-weight:700;color:var(--forest2)}
-  .room-card input,.config-card input[type="text"],.name-row input{
+  .room-card input,.config-card input[type="text"]{
     border:3px solid #d8c9a8;border-radius:15px;padding:12px 14px;
     font-family:inherit;font-weight:600;background:#fff}
-  .room-card input:focus,.config-card input[type="text"]:focus,.name-row input:focus{
+  .room-card input:focus,.config-card input[type="text"]:focus{
     outline:none;border-color:var(--leaf);
     box-shadow:0 0 0 4px rgba(53,183,101,.3)}
   .room-actions button,.room-wide,#joinRoomBtn,#joinSpecBtn,#testSpecBtn,
@@ -1297,9 +1292,6 @@
     border-radius:999px;background:rgba(20,83,45,.9);color:#ffe98a;
     border:2px solid rgba(255,255,255,.4);font-weight:700;font-size:14px}
   .mission-cycle:empty{display:none}
-  .name-row button{background:linear-gradient(180deg,#35b765,#1f9d4d);
-    border:3px solid var(--forest);border-radius:15px;font-weight:700;
-    box-shadow:0 4px 0 var(--forest)}
   .config-card h3{color:var(--forest);font-weight:700;font-size:17px}
   /* foto de perfil redonda; sem foto, as iniciais do nome */
   .avatar-photo{flex:none;width:38px;height:38px;border-radius:50%;
@@ -1780,10 +1772,6 @@
     </section>
     <section class="screen-sec" id="sec-ranking" aria-label="Ranking geral">
       <p class="rank-status" id="rankStatus" aria-live="polite"></p>
-      <div class="name-row" id="rankNameRow" hidden>
-        <input id="rankName" type="text" maxlength="18" autocomplete="name" placeholder="Seu nome no ranking">
-        <button type="button" id="rankNameBtn">Salvar</button>
-      </div>
       <div id="rankBody"></div>
     </section>
     <section class="screen-sec" id="sec-config" aria-label="Configurações">
@@ -18143,30 +18131,32 @@ document.getElementById('photoRemoveBtn').addEventListener('click',function(){
 });
 
 /* ---------- nome e som ---------- */
+var namePublishTimer=null;
 function setPlayerName(name,fromEl){
   name=(name||'').trim().slice(0,18);
+  var changed=name!==SAVE.name;
   SAVE.name=name;persistSave();
-  ['playerName','configName','rankName'].forEach(function(id){
+  ['playerName','configName'].forEach(function(id){
     var el=document.getElementById(id);
     if(el&&el!==fromEl)el.value=name;
   });
-  var row=document.getElementById('rankNameRow');
-  if(row)row.hidden=!!name;
   paintPhoto();
+  /* o campo de nome fica só nas Configurações: mudou lá, o ranking
+     geral acompanha na hora e o recorde publicado passa a usar o
+     nome novo (pausa curta para não publicar a cada letra) */
+  if(changed){
+    renderRanking();
+    clearTimeout(namePublishTimer);
+    namePublishTimer=setTimeout(function(){
+      if(SAVE.name)publishSoloRecord();
+    },900);
+  }
 }
-['playerName','configName','rankName'].forEach(function(id){
+['playerName','configName'].forEach(function(id){
   var el=document.getElementById(id);
   if(el)el.addEventListener('input',function(){
     setPlayerName(el.value,el);
   });
-});
-document.getElementById('rankNameBtn').addEventListener('click',function(){
-  var el=document.getElementById('rankName');
-  setPlayerName(el.value,el);
-  if(SAVE.name){
-    publishSoloRecord();
-    renderRanking();
-  }
 });
 function setSound(on){
   G.sound=!!on;
@@ -18276,10 +18266,6 @@ function publishSoloRecord(){
 }
 function openRanking(){
   rankOpenedAt=Date.now();
-  var row=document.getElementById('rankNameRow');
-  row.hidden=!!SAVE.name;
-  var rn=document.getElementById('rankName');
-  if(rn)rn.value=SAVE.name||'';
   renderRanking();
   if(rankClient)return;
   rankConnected=false;
@@ -18321,7 +18307,10 @@ function renderRanking(){
     entries.push({id:SAVE.playerId,name:SAVE.name,photo:myPhoto(),
       dist:Math.floor(SAVE.stats.bestSolo)});
   entries.forEach(function(e){
-    if(e.id===SAVE.playerId)e.photo=myPhoto();
+    if(e.id===SAVE.playerId){
+      e.photo=myPhoto();
+      if(SAVE.name)e.name=SAVE.name;
+    }
   });
   entries.sort(function(a,b){return b.dist-a.dist;});
   entries.forEach(function(e,i){
