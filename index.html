@@ -1519,7 +1519,173 @@
   .spec-duel-tag.leader{background:rgba(245,185,13,.95);color:#2c2100;
     border-color:#fff3b0}
   .spec-duel-tag[hidden]{display:none}
+
+  /* ---------- tela de bloqueio até o lançamento ----------
+     Mesmo padrão visual do menu: mata, trilha e placa de madeira.
+     Enquanto html.jogo-bloqueado estiver ativo, só esta tela existe
+     para quem abre — o resto da página fica escondido e sem toque. */
+  #lockScreen{display:none}
+  html.jogo-bloqueado,html.jogo-bloqueado body{overflow:hidden;height:100dvh}
+  html.jogo-bloqueado body>*:not(#lockScreen){display:none!important}
+  html.jogo-bloqueado #lockScreen{
+    display:flex;position:fixed;inset:0;z-index:999;
+    align-items:center;justify-content:center;text-align:center;
+    padding:calc(18px + env(safe-area-inset-top,0px)) 18px
+      calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:linear-gradient(180deg,#5db9ec 0%,#a5dcf7 42%,#b7e3a8 78%,#57a75e 100%);
+    font-family:"Fredoka","Segoe UI",system-ui,sans-serif}
+  .lock-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  .lock-bg svg{width:100%;height:100%;display:block}
+  .lock-inner{position:relative;z-index:2;display:flex;flex-direction:column;
+    align-items:center;gap:18px;max-width:560px;width:100%}
+  .lock-title{position:relative;cursor:default;-webkit-tap-highlight-color:transparent;
+    user-select:none;-webkit-user-select:none}
+  .lock-title h1{
+    display:inline-block;position:relative;margin:0;padding:14px 30px 16px;
+    font-family:"Luckiest Guy","Fredoka",system-ui,sans-serif;font-weight:900;
+    font-size:clamp(42px,12vw,72px);line-height:.94;letter-spacing:.015em;
+    background:
+      repeating-linear-gradient(93deg,rgba(0,0,0,.07) 0 3px,transparent 3px 46px),
+      linear-gradient(180deg,#a9742f,#8a5a24 55%,#74481a);
+    border:4px solid var(--woodline);border-radius:24px;
+    box-shadow:0 7px 0 rgba(58,36,10,.85),0 16px 32px rgba(10,40,20,.4),
+      inset 0 3px 0 rgba(255,225,170,.5),inset 0 -8px 14px rgba(0,0,0,.22);
+    transform:rotate(-1.2deg)}
+  .lock-title h1::before,.lock-title h1::after{
+    content:"";position:absolute;top:9px;width:9px;height:9px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#e8eef2,#8d9aa5 70%);
+    box-shadow:inset 0 -1px 2px rgba(0,0,0,.5)}
+  .lock-title h1::before{left:11px}
+  .lock-title h1::after{right:11px}
+  .lock-title .linha1,.lock-title .linha2{display:block}
+  .lock-title .linha1{color:#b9f6c6;-webkit-text-fill-color:#b9f6c6;
+    -webkit-text-stroke:1.5px var(--forest);
+    text-shadow:0 3px 0 var(--forest),0 6px 10px rgba(0,0,0,.3)}
+  .lock-title .linha2{color:#fff;-webkit-text-stroke:1.5px var(--woodline);
+    text-shadow:0 3px 0 var(--woodline),0 6px 12px rgba(0,0,0,.35)}
+  .lock-title .linha2 small{font-size:.52em;vertical-align:.32em;color:#ffe98a;
+    -webkit-text-stroke:0;text-shadow:0 2px 0 var(--woodline)}
+  .lock-title .amarelo{
+    background:linear-gradient(180deg,#ffe98a,#ffc61a 55%,#ff9d1c);
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;color:transparent;
+    -webkit-text-stroke:0;text-shadow:none;
+    filter:drop-shadow(0 3px 0 var(--woodline)) drop-shadow(0 6px 10px rgba(0,0,0,.3))}
+  .lock-title .leaf{position:absolute;width:44px;height:44px;color:var(--leaf);
+    z-index:2;filter:drop-shadow(0 3px 4px rgba(10,40,20,.45));pointer-events:none}
+  .lock-title .leaf-a{left:-16px;top:-14px;transform:rotate(-32deg)}
+  .lock-title .leaf-b{right:-16px;bottom:-16px;transform:rotate(148deg);color:var(--leaf2)}
+  .lock-soon{margin:0;font-family:"Luckiest Guy","Fredoka",system-ui,sans-serif;
+    font-size:clamp(30px,8vw,46px);letter-spacing:.04em;color:#fff;
+    background:linear-gradient(180deg,#46c96e,#1f9d4d 58%,#17803e);
+    border:4px solid var(--forest);border-radius:999px;padding:8px 34px 10px;
+    text-shadow:0 2px 0 rgba(10,60,30,.55);
+    box-shadow:0 7px 0 var(--forest),0 16px 30px rgba(10,60,30,.4),
+      inset 0 3px 0 rgba(255,255,255,.45)}
+  .lock-text{margin:0;font-weight:700;font-size:clamp(17px,4.6vw,21px);
+    line-height:1.35;color:#fff;text-shadow:0 2px 10px rgba(10,40,20,.75)}
+  #lockForm{display:flex;flex-direction:column;align-items:center;gap:10px;
+    background:rgba(255,250,240,.96);border:3px solid rgba(0,0,0,.2);
+    border-radius:22px;padding:16px 20px 18px;
+    box-shadow:0 6px 0 rgba(0,0,0,.25),0 16px 32px rgba(10,40,20,.35)}
+  #lockForm[hidden]{display:none}
+  #lockForm label{font-weight:700;color:var(--forest);font-size:15px}
+  #lockCode{width:170px;text-align:center;font:inherit;font-weight:700;
+    font-size:28px;letter-spacing:.35em;padding:8px 6px 8px 14px;
+    border:3px solid var(--line);border-radius:14px;color:var(--ink);
+    background:#fff;outline:none}
+  #lockCode:focus{border-color:var(--leaf)}
+  #lockForm button{border:3px solid var(--forest);border-radius:16px;
+    background:linear-gradient(180deg,#46c96e,#1f9d4d 58%,#17803e);
+    color:#fff;font-weight:700;font-size:19px;padding:10px 38px;
+    text-shadow:0 2px 0 rgba(10,60,30,.55);
+    box-shadow:0 5px 0 var(--forest),inset 0 3px 0 rgba(255,255,255,.45)}
+  #lockForm button:active{transform:translateY(2px);box-shadow:0 3px 0 var(--forest)}
+  #lockErr{margin:0;font-weight:700;color:#b3261e;font-size:15px}
+  #lockErr[hidden]{display:none}
+  #lockForm.shake{animation:lockShake .35s ease}
+  @keyframes lockShake{0%,100%{transform:translateX(0)}
+    25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+  @media (prefers-reduced-motion:reduce){#lockForm.shake{animation:none}}
 </style>
+<script>
+/* ================================================================
+   BLOQUEIO ATÉ O LANÇAMENTO + TEMPORADA NOVA (2027)
+   O jogo só lança no ano que vem: quem abrir pelo link ou pelo APK
+   vê só a tela "Em breve". Entrada secreta para testar: tocar
+   5 vezes seguidas no título da tela de bloqueio e digitar o
+   código de teste; o aparelho liberado não pede de novo.
+
+   >>> COMO REMOVER O BLOQUEIO NO LANÇAMENTO: trocar a linha
+   "var BLOQUEIO_ATIVO=true;" logo abaixo para false. Só isso.
+   A marca de temporada continua valendo depois disso (quem abrir
+   pela primeira vez no lançamento também começa zerado), até
+   pedirem para tirar a temporada também.
+   ================================================================ */
+window.__gate=(function(){
+  var BLOQUEIO_ATIVO=true;
+  var CODIGO_TESTE='2027';
+  var TEMPORADA='2027';
+  var SAVE_KEY='arqueiros-trilha-save-v1';
+  var LIBERADO_KEY='arqueiros-trilha-liberado-2027';
+  /* Temporada nova: na primeira abertura desta versão — mesmo na
+     tela de bloqueio, antes de qualquer jogo — o progresso zera
+     para o lançamento começar justo para todos: moedas, itens da
+     loja comprados, melhorias, missões, estatísticas e recorde
+     local. Ficam só nome, foto de perfil, playerId, som e o
+     visual básico do avatar (gênero, tom de pele, cor do cabelo e
+     lenço; peça/cor comprada volta para a inicial gratuita). */
+  function zerarTemporada(){
+    try{
+      var raw=window.localStorage.getItem(SAVE_KEY);
+      var save=raw?JSON.parse(raw):null;
+      if(!save||typeof save!=='object'||Array.isArray(save))save={};
+      if(save.temporada===TEMPORADA)return;
+      var look=(save.look&&typeof save.look==='object')?save.look:{};
+      save.look={
+        genero:look.genero==='menina'?'menina':'menino',
+        pele:typeof look.pele==='string'?look.pele:'#d99e63',
+        cabeloCor:typeof look.cabeloCor==='string'?look.cabeloCor:'#3b2314',
+        cimaCor:'#2e7d4f',baixoCor:'#2b4c7e',peCor:'#f2f0eb',
+        mochilaCor:'#2e7d4f',boca:'sorriso',
+        lenco:look.lenco!==false,oculos:'sem',oculosCor:'#26303a',
+        menino:{cabelo:'cab_ondulado',cima:'cima_camiseta',
+          baixo:'baixo_calca',pe:'pe_tenis2',mochila:false},
+        menina:{cabelo:'cab_longo',cima:'cima_blusa',
+          baixo:'baixo_calca',pe:'pe_tenis',mochila:false}};
+      save.coins=0;
+      save.owned=[];
+      save.upgrades={magnet:0,gas:0,shield:0,boots:0,double:0,wing:0};
+      save.upgradeLevelsV=2;
+      save.stats={totalDist:0,soloDist:0,coinsCollected:0,itemsUsed:0,
+        roomRaces:0,soloRuns:0,bestSolo:0};
+      save.missionsClaimed={};
+      save.missionCycle=null;
+      save.daily={date:'',soloDist:0,coins:0,items:0,roomRaces:0,
+        bestSolo:0,claimed:false};
+      save.tutorialSeen=false;
+      save.temporada=TEMPORADA;
+      window.localStorage.setItem(SAVE_KEY,JSON.stringify(save));
+    }catch(e){/* sem armazenamento, o loadSave zera em memória */}
+  }
+  zerarTemporada();
+  var liberado=false;
+  try{liberado=window.localStorage.getItem(LIBERADO_KEY)==='1';}
+  catch(e){/* sem armazenamento, pede o código a cada abertura */}
+  var bloqueado=BLOQUEIO_ATIVO&&!liberado;
+  if(bloqueado)document.documentElement.classList.add('jogo-bloqueado');
+  return {bloqueado:bloqueado,codigo:CODIGO_TESTE,temporada:TEMPORADA,
+    liberar:function(){
+      try{window.localStorage.setItem(LIBERADO_KEY,'1');}catch(e){}
+      document.documentElement.classList.remove('jogo-bloqueado');
+      this.bloqueado=false;
+      /* o palco estava escondido: manda recalcular o tamanho */
+      setTimeout(function(){
+        window.dispatchEvent(new Event('resize'));
+      },50);
+    }};
+})();
+</script>
 <meta name="theme-color" content="#2e7d4f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1530,6 +1696,115 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 </head>
 <body data-screen="menu">
+<!-- Tela de bloqueio até o lançamento: é a única coisa visível e
+     tocável enquanto o bloqueio estiver ativo (ver __gate no head).
+     Sem nenhum botão de jogar/sala/loja/avatar. -->
+<div id="lockScreen" role="dialog" aria-label="Corrida na Trilha — em breve">
+  <div class="lock-bg" aria-hidden="true">
+    <svg viewBox="0 0 800 1000" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="lockSky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#5db9ec"/><stop offset=".45" stop-color="#a5dcf7"/>
+          <stop offset=".72" stop-color="#d9f2dc"/><stop offset="1" stop-color="#b7e3a8"/>
+        </linearGradient>
+        <linearGradient id="lockTrail" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#e8cf9e"/><stop offset="1" stop-color="#cfa96a"/>
+        </linearGradient>
+      </defs>
+      <rect width="800" height="1000" fill="url(#lockSky)"/>
+      <circle cx="668" cy="118" r="86" fill="#fff3b0" opacity=".55"/>
+      <circle cx="668" cy="118" r="50" fill="#ffe98a"/>
+      <g fill="#ffffff" opacity=".95">
+        <ellipse cx="140" cy="120" rx="86" ry="30"/><ellipse cx="205" cy="102" rx="58" ry="26"/>
+        <ellipse cx="520" cy="78" rx="70" ry="24"/><ellipse cx="578" cy="64" rx="46" ry="20"/>
+      </g>
+      <path d="M-40 520 L170 250 L330 520 Z" fill="#7fb2c9"/>
+      <path d="M120 520 L400 190 L660 520 Z" fill="#5d97b5"/>
+      <path d="M400 190 L468 272 L430 292 L400 262 L368 294 L334 270 Z" fill="#ffffff"/>
+      <path d="M470 520 L680 300 L860 520 Z" fill="#4c8a72"/>
+      <path d="M0 540 Q200 470 420 528 T800 516 V1000 H0 Z" fill="#57a75e"/>
+      <g fill="#2e7d4f">
+        <path d="M18 560 l26-72 26 72Z"/><path d="M66 566 l22-60 22 60Z"/><path d="M118 558 l26-76 26 76Z"/>
+        <path d="M640 556 l24-66 24 66Z"/><path d="M694 562 l28-80 28 80Z"/><path d="M752 556 l22-58 22 58Z"/>
+        <path d="M226 566 l20-52 20 52Z"/><path d="M540 564 l20-54 20 54Z"/>
+      </g>
+      <path d="M0 640 Q260 570 520 628 T800 616 V1000 H0 Z" fill="#6fbc67"/>
+      <path d="M356 1000 L392 660 Q400 622 428 660 L486 1000 Z" fill="url(#lockTrail)"/>
+      <g>
+        <rect x="34" y="700" width="20" height="150" rx="8" fill="#6b4a2f"/>
+        <path d="M44 470 L118 700 H-30 Z" fill="#1f6b3d"/>
+        <path d="M44 560 L104 740 H-16 Z" fill="#2e8a4e"/>
+        <path d="M44 650 L92 800 H-4 Z" fill="#35965c"/>
+        <rect x="742" y="690" width="22" height="170" rx="8" fill="#6b4a2f"/>
+        <path d="M753 440 L832 690 H674 Z" fill="#1f6b3d"/>
+        <path d="M753 540 L818 730 H688 Z" fill="#2e8a4e"/>
+        <path d="M753 640 L806 800 H700 Z" fill="#35965c"/>
+      </g>
+      <g fill="#3d995f">
+        <ellipse cx="120" cy="880" rx="96" ry="52"/><ellipse cx="700" cy="896" rx="110" ry="56"/>
+        <ellipse cx="196" cy="920" rx="70" ry="40"/><ellipse cx="612" cy="934" rx="76" ry="42"/>
+      </g>
+      <g>
+        <circle cx="150" cy="846" r="8" fill="#ffc61a"/><circle cx="226" cy="896" r="7" fill="#ff7aa8"/>
+        <circle cx="96" cy="916" r="7" fill="#ffffff"/><circle cx="660" cy="856" r="8" fill="#ff7aa8"/>
+        <circle cx="724" cy="922" r="7" fill="#ffc61a"/><circle cx="586" cy="906" r="6" fill="#ffffff"/>
+      </g>
+    </svg>
+  </div>
+  <div class="lock-inner">
+    <div class="lock-title" id="lockTitle"><svg class="leaf leaf-a" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 4C11 4.5 5.5 9 4.8 17.2L4 20l2.8-.8C15 18.5 19.5 13 20 4Z" fill="currentColor"/><path d="M4.8 19.2C8 13.5 12.5 9 18.5 5.5" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.6" stroke-linecap="round"/></svg><svg class="leaf leaf-b" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 4C11 4.5 5.5 9 4.8 17.2L4 20l2.8-.8C15 18.5 19.5 13 20 4Z" fill="currentColor"/><path d="M4.8 19.2C8 13.5 12.5 9 18.5 5.5" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <h1><span class="linha1">CORRIDA</span><span class="linha2"><small>NA</small> <span class="amarelo">TRILHA</span></span></h1>
+    </div>
+    <p class="lock-soon">EM BREVE</p>
+    <p class="lock-text">O lançamento é no ano que vem.<br>Prepare-se para correr na trilha!</p>
+    <form id="lockForm" hidden>
+      <label for="lockCode">Código de teste</label>
+      <input id="lockCode" type="text" inputmode="numeric" autocomplete="off"
+        maxlength="4" placeholder="••••" aria-label="Código de teste">
+      <button type="submit">Entrar</button>
+      <p id="lockErr" hidden>Código errado.</p>
+    </form>
+  </div>
+</div>
+<script>
+/* Entrada secreta de teste: 5 toques seguidos no título da tela de
+   bloqueio abrem o campo do código. Quem não sabe disso (nem do
+   código) fica na tela "Em breve". */
+(function(){
+  if(!window.__gate||!window.__gate.bloqueado)return;
+  var title=document.getElementById('lockTitle');
+  var form=document.getElementById('lockForm');
+  var input=document.getElementById('lockCode');
+  var err=document.getElementById('lockErr');
+  var taps=0,timer=null;
+  title.addEventListener('click',function(){
+    taps++;
+    clearTimeout(timer);
+    timer=setTimeout(function(){taps=0;},3000);
+    if(taps>=5){
+      taps=0;
+      form.hidden=false;
+      err.hidden=true;
+      input.value='';
+      setTimeout(function(){input.focus();},60);
+    }
+  });
+  form.addEventListener('submit',function(e){
+    e.preventDefault();
+    if(input.value.trim()===window.__gate.codigo){
+      form.hidden=true;
+      window.__gate.liberar();
+    }else{
+      err.hidden=false;
+      input.value='';
+      input.focus();
+      form.classList.remove('shake');
+      void form.offsetWidth;
+      form.classList.add('shake');
+    }
+  });
+})();
+</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <defs>
 <symbol id="i-target" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="10" cy="14" r="7.5"/><circle cx="10" cy="14" r="4.2"/><path d="M10 14 20 4M15.5 3.5H20V8"/></g><circle cx="10" cy="14" r="1.6" fill="currentColor"/></symbol>
@@ -15692,7 +15967,7 @@ var runTrack={active:false,room:false,distCredited:0,coinsCredited:0,
   balanceCredited:0,balanceDone:false};
 function defaultSave(){
   return {coins:0,owned:[],upgrades:{magnet:0,gas:0,shield:0,boots:0,
-      double:0,wing:0},upgradeLevelsV:2,
+      double:0,wing:0},upgradeLevelsV:2,temporada:'',
     name:'',photo:'',playerId:'',sound:true,tutorialSeen:false,look:null,
     stats:{totalDist:0,soloDist:0,coinsCollected:0,itemsUsed:0,
       roomRaces:0,soloRuns:0,bestSolo:0},
@@ -15766,6 +16041,38 @@ function loadSave(){
   if(!validPhoto(SAVE.photo))SAVE.photo='';
   ensureDaily();
   if(SAVE.look)applySavedLook(SAVE.look);
+  /* Temporada nova (lançamento): se o trechinho do bloqueio não
+     zerou o salvo antes (ex.: sem armazenamento naquela hora),
+     zera aqui — moedas, itens comprados, melhorias, missões,
+     estatísticas e recorde local; o visual volta às peças e cores
+     gratuitas. Nome, foto, gênero, pele, cor do cabelo e lenço
+     ficam. Recorde zerado também não é republicado no ranking. */
+  if(SAVE.temporada!==(window.__gate?window.__gate.temporada:'2027')){
+    SAVE.coins=0;
+    SAVE.owned=[];
+    for(var uk2 in SAVE.upgrades)SAVE.upgrades[uk2]=0;
+    for(var sk2 in SAVE.stats)SAVE.stats[sk2]=0;
+    SAVE.missionsClaimed={};
+    SAVE.missionCycle=null;
+    SAVE.daily={date:todayKey(),soloDist:0,coins:0,items:0,
+      roomRaces:0,bestSolo:0,claimed:false};
+    SAVE.tutorialSeen=false;
+    S.boca=BOCAS[0][0];
+    S.oculos='sem';
+    S.cimaCor=FREE_COLORS.cimaCor;
+    S.baixoCor=FREE_COLORS.baixoCor;
+    S.peCor=FREE_COLORS.peCor;
+    S.mochilaCor=FREE_COLORS.mochilaCor;
+    S.oculosCor=FREE_COLORS.oculosCor;
+    ['menino','menina'].forEach(function(g){
+      ['cabelo','cima','baixo','pe'].forEach(function(slot){
+        S[g][slot]=DEFAULTS[g][slot];
+      });
+      S[g].mochila=false;
+    });
+    SAVE.look=JSON.parse(JSON.stringify(S));
+    SAVE.temporada=window.__gate?window.__gate.temporada:'2027';
+  }
   /* estilo de cabelo equipado de antes de ele ir para a LOJA fica
      desbloqueado de graça: ninguém perde o visual que já usava */
   ['menino','menina'].forEach(function(g){
@@ -16658,8 +16965,11 @@ function paintTutorial(){
    Mesmo canal público da sala: cada aparelho publica o seu recorde
    (nome + maior distância sozinho) guardado no servidor de
    mensagens, e quem abre o ranking lê o de todo mundo. Sem recorde
-   nenhum, a tela mostra o estado vazio — nada de nome inventado. */
-var RANK_TOPIC='arqueiros-trilha/v1/ranking-solo';
+   nenhum, a tela mostra o estado vazio — nada de nome inventado.
+   Canal novo da temporada do lançamento (-2027): os recordes do
+   canal antigo nunca mais aparecem, e o recorde local zerado não
+   é republicado aqui (publishSoloRecord exige bestSolo > 0). */
+var RANK_TOPIC='arqueiros-trilha/v1/ranking-solo-2027';
 var rankClient=null,rankRecords={},rankConnected=false,rankOpenedAt=0;
 function rankRecordMsg(){
   return {kind:'soloRecord',id:SAVE.playerId,name:SAVE.name,
