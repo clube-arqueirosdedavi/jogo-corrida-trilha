@@ -4,14 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="theme-color" content="#2e7d4f">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Corrida na Trilha">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" href="data:,">
 <style>
   /* Fontes embutidas na própria página (subset latino, licença OFL):
      o título e os textos já nascem na fonte certa, sem depender de
@@ -1492,7 +1485,49 @@
     .menu-title .leaf-b{right:0}
     .menu-title h1{padding:14px 24px 16px}
   }
+
+  /* ---------- print para compartilhar (resultado e avatar) ---------- */
+  .final-actions{display:flex;gap:9px;margin-top:9px}
+  .final-actions button{margin-top:0}
+  .final-actions #againBtn{flex:1;width:auto}
+  #shareResultBtn{width:62px;flex:none;display:grid;place-items:center;
+    background:linear-gradient(180deg,#ffe98a,#ffc61a);color:#6b4500;
+    border:3px solid rgba(0,0,0,.24);box-shadow:0 5px 0 rgba(122,74,0,.75),
+      inset 0 2px 0 rgba(255,255,255,.7)}
+  #shareResultBtn .ic{width:30px;height:30px}
+  .spec-actions .share-icon-btn{display:grid;place-items:center;padding:15px 20px;
+    background:linear-gradient(180deg,#ffe98a,#ffc61a);color:#6b4500}
+  .spec-actions .share-icon-btn .ic{width:30px;height:30px}
+  #shareAvatarBtn{display:none;position:absolute;z-index:6;border:0}
+  body[data-screen="avatar"] #shareAvatarBtn,body[data-screen="menu"] #shareAvatarBtn{
+    display:grid;place-items:center;width:56px;height:56px;min-height:56px;padding:0;
+    border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe98a,#ffc61a 65%,#f5a90d);
+    color:#6b4500;border:3px solid rgba(0,0,0,.24);
+    box-shadow:0 5px 0 rgba(122,74,0,.75),0 10px 20px rgba(10,40,20,.35),
+      inset 0 2px 0 rgba(255,255,255,.7)}
+  body[data-screen="avatar"] #shareAvatarBtn{right:12px;top:74px}
+  body[data-screen="menu"] #shareAvatarBtn{right:max(12px,calc(50% - 318px));top:36dvh}
+  #shareAvatarBtn .ic{width:30px;height:30px}
+  body.game #shareAvatarBtn,body.spec #shareAvatarBtn{display:none!important}
+  #shareResultBtn:disabled,#specShareBtn:disabled,#shareAvatarBtn:disabled{opacity:.55}
+
+  .spec-duel-tag{position:absolute;z-index:5;transform:translate(-50%,-100%);
+    background:rgba(10,35,20,.82);color:#fff;border:2px solid rgba(255,255,255,.65);
+    border-radius:999px;padding:4px 14px;font-weight:800;
+    font-size:clamp(14px,2.2vw,21px);white-space:nowrap;pointer-events:none;
+    text-shadow:0 1px 2px rgba(0,0,0,.5)}
+  .spec-duel-tag.leader{background:rgba(245,185,13,.95);color:#2c2100;
+    border-color:#fff3b0}
+  .spec-duel-tag[hidden]{display:none}
 </style>
+<meta name="theme-color" content="#2e7d4f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Corrida na Trilha">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 </head>
 <body data-screen="menu">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1513,6 +1548,7 @@
 <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M20 4C11 4.5 5.5 9 4.8 17.2L4 20l2.8-.8C15 18.5 19.5 13 20 4Z" fill="currentColor"/><path d="M4.8 19.2C8 13.5 12.5 9 18.5 5.5" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.6" stroke-linecap="round"/></symbol>
 <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="2.1"/><circle cx="8.2" cy="8.2" r="1.7" fill="currentColor"/><circle cx="15.8" cy="8.2" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="8.2" cy="15.8" r="1.7" fill="currentColor"/><circle cx="15.8" cy="15.8" r="1.7" fill="currentColor"/></symbol>
 <symbol id="i-reset" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3.5v4h-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="3"/><circle cx="17.5" cy="5.5" r="3"/><circle cx="17.5" cy="18.5" r="3"/><path d="m8.7 10.6 6-3.6M8.7 13.4l6 3.6"/></g></symbol>
 <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4.4" height="14" rx="1.6" fill="currentColor"/><rect x="13.6" y="5" width="4.4" height="14" rx="1.6" fill="currentColor"/></symbol>
 </defs>
 </svg>
@@ -1660,7 +1696,10 @@
           <p id="finalInfo"></p>
           <div class="podium" id="podium"></div>
           <ol id="finalList"></ol>
-          <button type="button" id="againBtn">🏃 Correr de novo</button>
+          <div class="final-actions">
+            <button type="button" id="againBtn">🏃 Correr de novo</button>
+            <button type="button" id="shareResultBtn" aria-label="Compartilhar resultado" title="Compartilhar resultado"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg></button>
+          </div>
           <button type="button" id="finalLeaveBtn">Sair da sala</button>
         </div>
       </div>
@@ -1668,6 +1707,7 @@
     <div id="loading" role="status"><span class="spin" aria-hidden="true"></span>Carregando…</div>
     <div id="err" role="alert"></div>
     <button type="button" id="emotesBtn" aria-expanded="false" aria-label="Emotes" title="Emotes"><svg class="ic" aria-hidden="true"><use href="#i-smile"/></svg></button>
+    <button type="button" id="shareAvatarBtn" aria-label="Compartilhar avatar" title="Compartilhar avatar"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg></button>
     <div class="pose-bar" id="poseBar" aria-label="Emotes do avatar" hidden>
       <button type="button" data-pose="aceno" aria-label="Aceno" title="Aceno"><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg></button>
       <button type="button" data-pose="heroi" aria-label="Herói" title="Herói"><svg class="ic" aria-hidden="true"><use href="#i-hero"/></svg></button>
@@ -1874,6 +1914,8 @@
       <div id="specMore"></div>
     </aside>
     <div id="specBanner" aria-live="polite"></div>
+      <div id="specDuelTagA" class="spec-duel-tag" hidden></div>
+      <div id="specDuelTagB" class="spec-duel-tag" hidden></div>
     <div id="specHudBtns">
       <button type="button" data-spec-full>⛶ Tela cheia</button>
       <button type="button" data-spec-exit>Sair do telão</button>
@@ -1889,6 +1931,7 @@
         <button type="button" id="specHostAgainBtn" hidden>🏃 Correr de novo</button>
         <button type="button" id="specHostRunFinalBtn" hidden>🏃 Quero correr na próxima</button>
         <button type="button" id="specAgainTestBtn" hidden>🏃 Correr de novo (teste)</button>
+        <button type="button" id="specShareBtn" class="share-icon-btn" aria-label="Compartilhar resultado" title="Compartilhar resultado"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg></button>
         <button type="button" class="spec-full-btn" data-spec-full>⛶ Tela cheia</button>
         <button type="button" class="spec-exit-btn" data-spec-exit>Sair do telão</button>
       </div>
@@ -7024,21 +7067,22 @@ avatar.rotation.y=angle;
 var models={};
 var current=null;
 
-function roleColors(){
+function roleColors(src){
+  src=src||S;
   function c(hex){return new THREE.Color(hex);}
   function dark(hex,f){return c(hex).multiplyScalar(f);}
   function light(hex,f){return c(hex).lerp(new THREE.Color(0xffffff),f);}
   return {
-    skin:c(S.pele), skinDark:dark(S.pele,0.85),
-    hair:c(S.cabeloCor), hairDark:dark(S.cabeloCor,0.65), brow:dark(S.cabeloCor,0.8),
-    top:c(S.cimaCor), topDark:dark(S.cimaCor,0.68), topLight:light(S.cimaCor,0.72),
-    bottom:c(S.baixoCor), bottomDark:dark(S.baixoCor,0.68), bottomLight:light(S.baixoCor,0.72),
-    shoes:c(S.peCor), shoesDark:dark(S.peCor,0.68), shoesLight:light(S.peCor,0.78),
-    pack:c(S.mochilaCor), packDark:dark(S.mochilaCor,0.68), packLight:light(S.mochilaCor,0.45)
+    skin:c(src.pele), skinDark:dark(src.pele,0.85),
+    hair:c(src.cabeloCor), hairDark:dark(src.cabeloCor,0.65), brow:dark(src.cabeloCor,0.8),
+    top:c(src.cimaCor), topDark:dark(src.cimaCor,0.68), topLight:light(src.cimaCor,0.72),
+    bottom:c(src.baixoCor), bottomDark:dark(src.baixoCor,0.68), bottomLight:light(src.baixoCor,0.72),
+    shoes:c(src.peCor), shoesDark:dark(src.peCor,0.68), shoesLight:light(src.peCor,0.78),
+    pack:c(src.mochilaCor), packDark:dark(src.mochilaCor,0.68), packLight:light(src.mochilaCor,0.45)
   };
 }
-function applyColors(entry){
-  var colors=roleColors();
+function applyColors(entry,src){
+  var colors=roleColors(src);
   entry.mats.forEach(function(e){
     if(e.role&&e.role!=='fixed'&&colors[e.role])e.mat.color.copy(colors[e.role]);
   });
@@ -8723,7 +8767,7 @@ function updatePose(dt){
     current.root.position.y=air*0.17;
   }
   /* pés colados na ponta das canelas, sem esticar nem amassar */
-  avatar.updateMatrixWorld(true);
+  (current.root.parent||avatar).updateMatrixWorld(true);
   glueFoot(current,'Foot.L',current.ankleL);
   glueFoot(current,'Foot.R',current.ankleR);
   var to=snapshotBones(current);
@@ -10378,6 +10422,8 @@ function startCountdown(opts){
 var savedCustom=null;
 function enterGame(opts){
   clearPauseState();
+  if(!(opts&&opts.spectator)&&typeof rivalGroup!=='undefined')
+    rivalGroup.visible=false;
   if(!avatarReady()){
     /* Avatar ainda montando (ou trocado agora): ninguém entra com o
        boneco errado nem fica tocando à toa. No sozinho, o toque fica
@@ -10870,6 +10916,7 @@ var room={
   specs:{},specCount:0,lastSpec:0,specLeaderId:'',specPendingId:'',specPendingSince:0,
   specLeaderChangedAt:0,
   finalRepeatUntil:0,lastFinal:0,everConnected:false,
+  finalSeenStartAt:0,finalSentStartAt:0,
   hostGone:false,lastBotTick:0,lastHud:0
 };
 var roomHomeEl=document.getElementById('roomHome');
@@ -11102,6 +11149,7 @@ function createRoom(asSpec){
   room.raceIds=[];room.foundHost=true;room.hostId=room.id;room.offset=0;
   room.checkDeadline=Date.now()+1600;room.checkRetries=0;room.everConnected=false;
   room.hostGone=false;room.atFinal=false;room.enteredRace=false;
+  room.finalSeenStartAt=0;room.finalSentStartAt=0;
   if(room.hostSpec){
     /* quem cria assistindo conta como 1 dos 2 telões da sala:
        pode entrar mais 1 telão pelo código */
@@ -11131,6 +11179,7 @@ function joinRoom(){
   room.raceIds=[];room.foundHost=false;room.hostId='';room.offset=0;
   room.joinDeadline=Date.now()+ROOM_JOIN_SEARCH_MS;room.hostSeen=0;
   room.hostGone=false;room.atFinal=false;room.enteredRace=false;
+  room.finalSeenStartAt=0;room.finalSentStartAt=0;
   ensureSelfPlayer();
   setRoomStatus('Conectando e procurando a sala…');
   renderRoom();
@@ -11154,6 +11203,7 @@ function leaveRoom(message,exitRace){
   room.specs={};room.specCount=0;room.specLeaderId='';room.specPendingId='';room.specLeaderChangedAt=0;
   room.raceIds=[];room.standings=[];room.finalStandings=null;
   room.enteredRace=false;room.atFinal=false;room.hostGone=false;
+  room.finalSeenStartAt=0;room.finalSentStartAt=0;
   document.getElementById('finalCard').hidden=true;
   if(exitRace&&mode==='game')exitGame();
   renderRoom();
@@ -11213,7 +11263,7 @@ function broadcastStandings(){
   if(!room.host)return;
   room.standings=computeStandings();
   room.standingsAt=Date.now();
-  roomPublish({kind:'standings',hostId:room.id,endAt:room.endAt,specCount:room.specCount,
+  roomPublish({kind:'standings',hostId:room.id,startAt:room.startAt,endAt:room.endAt,specCount:room.specCount,
     s:room.standings.map(function(e){
       return [e.id,Math.round(e.distance*10)/10,e.coins,
         e.finished?1:0,e.online?1:0,e.pos||0];
@@ -11330,6 +11380,7 @@ function showFinal(standings,provisional){
     (room.enteredRace?
       '🪙 '+fmtNum(G.coinCount)+
         (G.coinCount===1?' moeda':' moedas')+' na partida':'');
+  if(!provisional)prepareResultShare(standings,room.code,room.id,room.players);
   var again=document.getElementById('againBtn');
   again.disabled=false;
   again.textContent=room.host?'🏃 Correr de novo':'Esperar na sala';
@@ -11372,7 +11423,7 @@ function publishProgress(finished){
   var me=ensureSelfPlayer();
   me.distance=G.distance;me.coins=G.coinCount;me.finished=!!finished;
   me.pose=currentPose();
-  if(!room.host)roomPublish({kind:'progress',id:room.id,
+  if(!room.host)roomPublish({kind:'progress',id:room.id,startAt:room.startAt,
     distance:Math.round(G.distance*10)/10,coins:G.coinCount,
     finished:!!finished,
     x:Math.round(G.playerX*100)/100,y:Math.round(G.playerY*100)/100,
@@ -11398,6 +11449,7 @@ function publishProgressSoon(){
 }
 function finishLocalRace(){
   if(room.finishedLocal)return;
+  clearTimeout(room.finishTimer);
   /* O fim pode disparar pelo temporizador entre um quadro e outro
      num aparelho lento: antes de fechar, simula o trecho que falta
      até o fim combinado (mesma recuperação limitada dos quadros),
@@ -11431,6 +11483,7 @@ function finishLocalRace(){
 }
 function hostFinishIfReady(force){
   if(!room.host||room.phase!=='finished')return;
+  if(room.finalSentStartAt&&room.finalSentStartAt===room.startAt)return;
   var allDone=room.raceIds.every(function(id){
     var p=room.players[id];
     return !p||p.finished||p.online===false;
@@ -11438,7 +11491,8 @@ function hostFinishIfReady(force){
   if(allDone||force||roomNow()>=room.finalDeadline){
     var standings=computeStandings();
     publishPhotos();
-    roomPublish({kind:'final',hostId:room.id,standings:finalMsg(standings)});
+    room.finalSentStartAt=room.startAt;
+    roomPublish({kind:'final',hostId:room.id,startAt:room.startAt,standings:finalMsg(standings)});
     /* dono assistindo vê o pódio no telão, não o cartão de corredor */
     if(room.hostSpec)room.finalStandings=standings;
     else showFinal(standings,false);
@@ -11458,7 +11512,7 @@ function startRoomRace(){
     /* quem está esperando com a conexão caída por um tempo continua
        na largada: ao reconectar, entra na corrida já combinada em
        vez de ficar de fora por um silêncio curto */
-    return p&&(p.online!==false||id===room.id||
+    return p&&!p.left&&(p.online!==false||id===room.id||
       Date.now()-(p.lastSeen||0)<ROOM_WAIT_KEEP_MS);
   }).slice(0,ROOM_MAX);
   if(!ids.length&&room.hostSpec){
@@ -11468,6 +11522,13 @@ function startRoomRace(){
       setSpecStatus('Ninguém entrou ainda. Espere a turma entrar com o código ou adicione corredores de teste.');
     return;
   }
+  /* quem apertou Sair na partida anterior não entra na próxima como
+     fantasma parado na classificação: a vaga é liberada aqui */
+  room.order=room.order.filter(function(id){
+    var p=room.players[id];
+    if(p&&p.left&&id!==room.id&&!p.test){delete room.players[id];return false;}
+    return !!p;
+  });
   if(!ids.length)ids=[room.id];
   room.raceIds=ids;
   room.seed=Math.floor(Math.random()*2147483646)+1;
@@ -11476,7 +11537,8 @@ function startRoomRace(){
   room.phase='starting';
   room.enteredRace=false;room.finishedLocal=false;room.atFinal=false;
   room.modelAsked=false;
-  room.finalStandings=null;
+  room.finalStandings=null;room.finalRepeatUntil=0;room.finalSentStartAt=0;
+  clearTimeout(room.finishTimer);
   /* corredores de teste correm na mesma trilha da sala: o plano
      deles nasce da mesma semente que vai para todo mundo */
   room.botTrack=makeTrackPlanner(room.seed,true);
@@ -11487,7 +11549,7 @@ function startRoomRace(){
   });
   Object.keys(room.players).forEach(function(id){
     room.players[id].distance=0;room.players[id].coins=0;
-    room.players[id].finished=false;
+    room.players[id].finished=false;room.players[id].pose=null;
   });
   room.standings=computeStandings();room.standingsAt=Date.now();
   publishStart();
@@ -11542,7 +11604,9 @@ function maybeEnterRoomRace(){
     room.standings=computeStandings();room.standingsAt=Date.now();
     renderRoomHud();
     clearTimeout(room.finishTimer);
+    var raceStartAt=room.startAt;
     room.finishTimer=setTimeout(function(){
+      if(room.startAt!==raceStartAt)return;
       /* vale mesmo se o pódio já chegou (phase 'finished'): fechar a
          corrida local registra a partida (sem mexer no saldo) */
       if(room.enteredRace&&!room.finishedLocal&&G.state!=='finished')
@@ -11557,8 +11621,10 @@ function scheduleEnterRoomRace(){
 }
 function onRoomStart(msg){
   if(room.host)return;
-  if((room.phase==='starting'||room.phase==='racing')&&
-     msg.startAt===room.startAt&&msg.seed===room.seed)return;
+  /* largada da partida anterior chegando atrasada (dois servidores,
+     ordem não garantida) nunca reinicia nem encerra a partida nova:
+     só vale largada mais nova que a última conhecida */
+  if(msg.startAt&&room.startAt&&msg.startAt<=room.startAt)return;
   if(msg.players)applyRoster(msg.players);
   room.seed=msg.seed;room.duration=msg.duration||room.duration;
   room.startAt=msg.startAt;room.endAt=msg.endAt||
@@ -11566,7 +11632,12 @@ function onRoomStart(msg){
   room.raceIds=msg.raceIds||[];
   room.enteredRace=false;room.finishedLocal=false;room.atFinal=false;
   room.modelAsked=false;
-  room.finalStandings=null;
+  room.finalStandings=null;room.standings=[];room.standingsAt=0;
+  clearTimeout(room.finishTimer);
+  Object.keys(room.players).forEach(function(id){
+    room.players[id].distance=0;room.players[id].coins=0;
+    room.players[id].finished=false;room.players[id].pose=null;
+  });
   if(room.raceIds.indexOf(room.id)>=0){
     room.phase='starting';
     setRoomStatus('Largada combinada! Preparando…');
@@ -11655,7 +11726,7 @@ function onRoomMessage(msg){
           var changed=!existing.online||
             existing.name!==(msg.name||existing.name);
           existing.name=msg.name||existing.name;
-          existing.online=true;existing.lastSeen=now;
+          existing.online=true;existing.left=false;existing.lastSeen=now;
           existing.look=msg.look||existing.look;
           if(msg.photo!==undefined)
             existing.photo=validPhoto(msg.photo)?msg.photo:'';
@@ -11734,7 +11805,7 @@ function onRoomMessage(msg){
   if(msg.kind==='leave'){
     if(room.host){
       var p=room.players[msg.id];
-      if(p){p.online=false;p.lastSeen=now;}
+      if(p){p.online=false;p.left=true;p.lastSeen=now;}
       if(room.phase==='lobby'||room.phase==='waiting-next'){
         delete room.players[msg.id];
         room.order=room.order.filter(function(id){return id!==msg.id;});
@@ -11763,6 +11834,7 @@ function onRoomMessage(msg){
       return;
     }
     if(room.host)return;
+    if(msg.startAt&&room.startAt&&msg.startAt<room.startAt)return;
     room.foundHost=true;room.hostId=msg.hostId;room.hostSeen=now;room.hostGone=false;
     if(typeof msg.specCount==='number')room.specCount=msg.specCount;
     room.duration=msg.duration||room.duration;
@@ -11789,6 +11861,7 @@ function onRoomMessage(msg){
   }
   if(msg.kind==='start'){onRoomStart(msg);return;}
   if(msg.kind==='progress'){
+    if(msg.startAt&&room.startAt&&msg.startAt!==room.startAt)return;
     var pp=room.players[msg.id];
     if(!pp){
       pp={id:msg.id,name:'Jogador',host:false,test:false,online:true,
@@ -11807,6 +11880,7 @@ function onRoomMessage(msg){
   }
   if(msg.kind==='standings'){
     if(room.host)return;
+    if(msg.startAt&&room.startAt&&msg.startAt!==room.startAt)return;
     room.hostSeen=now;room.hostGone=false;
     room.standings=assignPositions((msg.s||[]).map(function(a){
       var p=room.players[a[0]]||{};
@@ -11822,6 +11896,12 @@ function onRoomMessage(msg){
   }
   if(msg.kind==='final'){
     if(room.host)return;
+    if(msg.startAt&&room.startAt&&msg.startAt<room.startAt)return;
+    if((room.phase==='starting'||room.phase==='racing')&&
+       msg.startAt&&msg.startAt!==room.startAt)return;
+    if(msg.startAt&&room.finalSeenStartAt&&
+       msg.startAt<=room.finalSeenStartAt)return;
+    room.finalSeenStartAt=msg.startAt||room.startAt;
     room.hostSeen=now;room.hostGone=false;
     /* o pódio pode chegar antes do fim local (aparelho lento ou
        relógio adiantado de quem criou): fecha a corrida aqui antes
@@ -11983,8 +12063,9 @@ function roomTick(dt){
       });
       room.finalStandings=computeStandings();
       room.finalDeadline=rnow+3500;
+      room.finalSentStartAt=room.startAt;
       publishPhotos();
-      roomPublish({kind:'final',hostId:room.id,
+      roomPublish({kind:'final',hostId:room.id,startAt:room.startAt,
         standings:finalMsg(room.finalStandings)});
       room.lastFinal=now;
       room.finalRepeatUntil=rnow+15000;
@@ -12002,7 +12083,7 @@ function roomTick(dt){
       hostFinishIfReady();
       if(room.finalStandings&&rnow<room.finalRepeatUntil&&
          now-room.lastFinal>3000){
-        roomPublish({kind:'final',hostId:room.id,
+        roomPublish({kind:'final',hostId:room.id,startAt:room.startAt,
           standings:finalMsg(room.finalStandings)});
         room.lastFinal=now;
       }
@@ -12053,6 +12134,7 @@ document.getElementById('leaveRoomBtn').addEventListener('click',function(){
   leaveRoom('',false);
 });
 document.getElementById('againBtn').addEventListener('click',function(){
+  if(room.phase==='starting'||room.phase==='racing')return;
   if(room.host){
     document.getElementById('againBtn').disabled=true;
     document.getElementById('finalInfo').textContent=
@@ -12061,6 +12143,7 @@ document.getElementById('againBtn').addEventListener('click',function(){
     startRoomRace();
   }else{
     room.atFinal=false;
+    room.finalSeenStartAt=room.startAt;
     document.getElementById('finalCard').hidden=true;
     if(mode==='game')exitGame();
     room.phase='waiting-next';
@@ -12547,6 +12630,21 @@ function updateTestBot(bot,track,dt,elapsed){
    (posição com empate, distância, moedas) + pose do líder. A
    personalização do líder só vai quando ele muda ou na sincronização
    de entrada — nunca reenviada o tempo todo. */
+function specRunnerOut(entry,pose,lookObj){
+  return {id:entry.id,name:entry.name,test:!!entry.test,
+    dist:Math.round((pose.dist!=null?pose.dist:entry.distance)*100)/100,
+    coins:entry.coins,
+    x:Math.round((pose.x||0)*100)/100,y:Math.round((pose.y||0)*100)/100,
+    st:pose.st|0,sp:Math.round((pose.sp||0)*10)/10,
+    elapsed:Math.round((pose.elapsed||0)*1000)/1000,
+    sl:Math.round((pose.sl||0)*100)/100,
+    fl:Math.round((pose.fl||0)*100)/100,
+    sb:Math.round((pose.sb||0)*100)/100,
+    gs:Math.round((pose.gs||0)*100)/100,fx:pose.fx|0,
+    flyAt:Math.round((pose.flyAt||0)*10)/10,
+    birdLane:pose.birdLane|0,flyLane:pose.flyLane|0,lane:pose.lane|0,bh:pose.bh|0,
+    lookKey:lookKey(lookObj)};
+}
 function broadcastSpecPacket(full){
   if(!room.host||!room.connected)return;
   var entries=computeStandings();
@@ -12568,23 +12666,30 @@ function broadcastSpecPacket(full){
        poses pelo tempo de corrida e mostra cada movimento no
        obstáculo certo */
     var lookObj=leader.id===room.id?myLookObj():(p.lookObj||null);
-    leaderOut={id:leader.id,name:leader.name,test:!!leader.test,
-      dist:Math.round((pose.dist!=null?pose.dist:leader.distance)*100)/100,
-      coins:leader.coins,
-      x:Math.round((pose.x||0)*100)/100,y:Math.round((pose.y||0)*100)/100,
-      st:pose.st|0,sp:Math.round((pose.sp||0)*10)/10,
-      elapsed:Math.round((pose.elapsed||0)*1000)/1000,
-      sl:Math.round((pose.sl||0)*100)/100,
-      fl:Math.round((pose.fl||0)*100)/100,
-      sb:Math.round((pose.sb||0)*100)/100,
-      gs:Math.round((pose.gs||0)*100)/100,fx:pose.fx|0,
-      flyAt:Math.round((pose.flyAt||0)*10)/10,
-      birdLane:pose.birdLane|0,flyLane:pose.flyLane|0,lane:pose.lane|0,bh:pose.bh|0,
-      lookKey:lookKey(lookObj)};
+    leaderOut=specRunnerOut(leader,pose,lookObj);
     if(full||leader.id!==room.specSentLeaderId||
        leaderOut.lookKey!==room.specSentLookKey)leaderOut.lookObj=lookObj;
     room.specSentLeaderId=leader.id;
     room.specSentLookKey=leaderOut.lookKey;
+  }
+  /* segundo colocado colado vai junto: é ele que o telão enquadra
+     ao lado do líder na disputa, sem trocar de boneco */
+  var rivalOut=null;
+  if(leader&&entries.length>1){
+    var rival=null;
+    for(i=0;i<entries.length;i++)
+      if(entries[i].id!==leader.id){rival=entries[i];break;}
+    if(rival&&Math.abs(rival.distance-leader.distance)<=16){
+      var rp=room.players[rival.id]||{};
+      var rpose=rp.pose||{x:0,y:0,st:0,sp:0,at:0};
+      if(rival.id===room.id&&room.enteredRace)rpose=currentPose();
+      var rlook=rival.id===room.id?myLookObj():(rp.lookObj||null);
+      rivalOut=specRunnerOut(rival,rpose,rlook);
+      if(full||rival.id!==room.specSentRivalId||
+         rivalOut.lookKey!==room.specSentRivalLookKey)rivalOut.lookObj=rlook;
+      room.specSentRivalId=rival.id;
+      room.specSentRivalLookKey=rivalOut.lookKey;
+    }
   }
   roomPublish({kind:'spec',hostId:room.id,phase:room.phase,
     duration:room.duration,startAt:room.startAt,endAt:room.endAt,
@@ -12595,7 +12700,7 @@ function broadcastSpecPacket(full){
       return [e.id,Math.round(e.distance*10)/10,e.coins,
         e.finished?1:0,e.online?1:0,e.pos||0];
     }),
-    leader:leaderOut},specTopic());
+    leader:leaderOut,rival:rivalOut},specTopic());
 }
 
 var spec={
@@ -12608,9 +12713,13 @@ var spec={
   entries:[],target:{dist:0,coins:0,x:0,y:0,st:0,sp:0,at:0},
   display:{dist:0,x:0,y:0,sp:0,st:0,sl:0,fl:0,sb:0,gs:0,fx:0,coins:0,elapsed:0,lane:0},
   poseBuf:[],leaderTest:false,lastFlyAt:0,
-  bannerUntil:0,lastStandingsUi:0,lastTimeUi:0,
+  bannerUntil:0,lastStandingsUi:0,lastTimeUi:0,finalSeenStartAt:0,
   lastLookAsk:0,finalRenderedAt:0,raceShownAt:0,testBots:[],status:'',
-  statusKey:'',finalSig:'',lastFeed:0
+  statusKey:'',finalSig:'',lastFeed:0,
+  duelPair:null,duelBlend:0,duelTarget:0,duelGap:999,duelExiting:false,
+  rivalBuf:[],rivalDisplay:null,rivalTarget:null,rivalZ:0,
+  duelTrueLeaderId:'',duelBannerPend:'',duelBannerSince:0,
+  rivalState:{runPhase:0,prevX:0,prevY:0}
 };
 function specNow(){return Date.now()+spec.offset;}
 function specMsgTopic(){return 'arqueiros-trilha/v1/'+spec.code+'/msg';}
@@ -12759,6 +12868,7 @@ function showSpecFinal(entries){
     li.appendChild(nm);li.appendChild(ds);
     list.appendChild(li);
   });
+  prepareResultShare(entries,spec.test?'TESTE':spec.code,null,spec.players);
   specEl('specFinalInfo').textContent=spec.test?'Corrida de teste':'';
   specEl('specAgainTestBtn').hidden=!spec.test;
   specEl('specHostAgainBtn').hidden=!spec.hostMode;
@@ -12806,6 +12916,358 @@ function applyLeaderLook(look){
     }
   },{skipThumbs:true});
 }
+
+/* ---------- disputa colada no telão: os dois no quadro ----------
+   Quando o 1º e o 2º estão colados, trocar de boneco a cada
+   ultrapassagem pisca e buga a transmissão. Em vez disso, o telão
+   segura os DOIS corredores em cena (o segundo é um clone do modelo
+   com a personalização dele), a câmera afasta um pouquinho e enquadra
+   os dois lado a lado, igual transmissão de corrida. Quem está na
+   frente muda de verdade na classificação, no nome do líder e no
+   aviso de novo líder — sem trocar os bonecos de lugar. Quando a
+   vantagem abre, a câmera volta suavemente a seguir só o líder: se
+   quem abriu foi o segundo boneco, os papéis trocam num quadro só,
+   com cada aparência continuando exatamente onde estava. */
+var rivalGroup=new THREE.Group();
+rivalGroup.rotation.y=Math.PI;
+rivalGroup.visible=false;
+scene.add(rivalGroup);
+var rivalEntries={},rivalEntry=null,rivalLookKey='';
+function buildRivalEntry(genero){
+  if(rivalEntries[genero])return rivalEntries[genero];
+  var src=models[genero];
+  if(!src||!THREE.SkeletonUtils||!THREE.SkeletonUtils.clone)return null;
+  var root;
+  try{root=THREE.SkeletonUtils.clone(src.root);}catch(e){return null;}
+  var srcObjs=[],cloneObjs=[];
+  src.root.traverse(function(o){srcObjs.push(o);});
+  root.traverse(function(o){cloneObjs.push(o);});
+  if(srcObjs.length!==cloneObjs.length)return null;
+  var map=new Map();
+  srcObjs.forEach(function(o,i){map.set(o,cloneObjs[i]);});
+  var matMap=new Map();
+  root.traverse(function(o){
+    if(!o.isMesh)return;
+    o.castShadow=true;o.frustumCulled=false;
+    var mats=Array.isArray(o.material)?o.material:[o.material];
+    var cloned=mats.map(function(m){
+      if(!matMap.has(m))matMap.set(m,m.clone());
+      return matMap.get(m);
+    });
+    o.material=Array.isArray(o.material)?cloned:cloned[0];
+  });
+  var parts={};
+  Object.keys(src.parts).forEach(function(id){
+    if(map.get(src.parts[id]))parts[id]=map.get(src.parts[id]);
+  });
+  var mats=[];
+  src.mats.forEach(function(e){
+    var m=matMap.get(e.mat);
+    if(m)mats.push({mat:m,role:e.role});
+  });
+  var acc=null;
+  if(src.acc){
+    acc={bocas:{},oculos:{},lenco:map.get(src.acc.lenco),
+      oculosMat:matMap.get(src.acc.oculosMat)};
+    Object.keys(src.acc.bocas).forEach(function(k){
+      acc.bocas[k]=map.get(src.acc.bocas[k]);
+    });
+    Object.keys(src.acc.oculos).forEach(function(k){
+      acc.oculos[k]=map.get(src.acc.oculos[k]);
+    });
+  }
+  var entry={genero:genero,root:root,parts:parts,mats:mats,acc:acc,
+    bones:{},mixer:null,idle:null,wave:null};
+  if(src.bones)Object.keys(src.bones).forEach(function(name){
+    var b=src.bones[name];
+    entry.bones[name]={bone:map.get(b.bone),rest:b.rest.clone(),
+      restPos:b.restPos?b.restPos.clone():null,
+      axisX:b.axisX.clone(),axisY:b.axisY.clone(),axisZ:b.axisZ.clone()};
+  });
+  entry.ankleL=map.get(src.ankleL);
+  entry.ankleR=map.get(src.ankleR);
+  root.position.set(0,0,0);
+  root.rotation.set(0,0,0);
+  resetPose(entry);
+  rivalEntries[genero]=entry;
+  return entry;
+}
+function applyLookToEntry(entry,look){
+  if(!entry||!look)return;
+  var visible={};
+  visible[look.cabelo]=1;visible[look.cima]=1;
+  visible[look.baixo]=1;visible[look.pe]=1;
+  if(look.mochila)visible.extra_mochila=1;
+  Object.keys(entry.parts).forEach(function(id){
+    entry.parts[id].visible=!!visible[id];
+  });
+  applyColors(entry,look);
+  if(entry.acc){
+    Object.keys(entry.acc.bocas).forEach(function(k){
+      if(entry.acc.bocas[k])entry.acc.bocas[k].visible=(k===look.boca);
+    });
+    if(entry.acc.lenco)entry.acc.lenco.visible=!!look.lenco;
+    Object.keys(entry.acc.oculos).forEach(function(k){
+      if(entry.acc.oculos[k])entry.acc.oculos[k].visible=(k===look.oculos);
+    });
+    if(entry.acc.oculosMat)entry.acc.oculosMat.color.set(look.oculosCor);
+  }
+}
+function applyRivalLook(look){
+  look=validateLook(look);
+  if(!look)return false;
+  var entry=buildRivalEntry(look.g);
+  if(!entry){
+    preloadSpecModels();
+    loadModel(look.g,function(){
+      if(spec.duelPair&&spec.looks[spec.duelPair[1]])
+        applyRivalLook(spec.looks[spec.duelPair[1]]);
+    },{skipThumbs:true});
+    return false;
+  }
+  if(rivalEntry!==entry){
+    if(rivalEntry)rivalGroup.remove(rivalEntry.root);
+    rivalGroup.add(entry.root);
+    rivalEntry=entry;
+    rivalLookKey='';
+  }
+  var key=lookKey(look);
+  if(key!==rivalLookKey){
+    rivalLookKey=key;
+    applyLookToEntry(entry,look);
+  }
+  return true;
+}
+function clearDuel(reason){
+  specEl('specHud').setAttribute('data-duel-clear',
+    (reason||'?')+'@'+Date.now());
+  spec.duelPair=null;spec.duelBlend=0;spec.duelTarget=0;
+  spec.duelGap=999;spec.duelExiting=false;
+  spec.rivalBuf=[];spec.rivalDisplay=null;spec.rivalTarget=null;
+  spec.duelTrueLeaderId='';spec.duelBannerPend='';
+  rivalGroup.visible=false;
+  var tagA=specEl('specDuelTagA'),tagB=specEl('specDuelTagB');
+  if(tagA)tagA.hidden=true;
+  if(tagB)tagB.hidden=true;
+}
+function duelEntryDist(entries,id){
+  for(var i=0;i<entries.length;i++)
+    if(entries[i].id===id)return entries[i].distance;
+  return null;
+}
+function appendDuelPose(buf,pose,displayElapsed){
+  var last=buf[buf.length-1];
+  if(!last||pose.elapsed<last.elapsed-1){
+    var delay=specDelay();
+    var seedElapsed=Math.max(0,pose.elapsed-delay);
+    var seed=Object.assign({},pose,{elapsed:seedElapsed,
+      dist:Math.max(0,pose.dist-(pose.sp||0)*delay)});
+    buf.length=0;
+    if(seedElapsed<pose.elapsed-0.01)buf.push(seed);
+    buf.push(pose);
+    return;
+  }
+  if(pose.elapsed>last.elapsed+0.005){
+    buf.push(pose);
+    var keepFrom=(displayElapsed||0)-1.5;
+    while(buf.length>2&&buf[1].elapsed<keepFrom)buf.shift();
+  }
+}
+function swapDuelRoles(entries){
+  var a=spec.duelPair[0],b=spec.duelPair[1];
+  spec.duelPair=[b,a];
+  spec.leaderId=b;
+  var oldBuf=spec.poseBuf,oldDisplay=spec.display,oldTarget=spec.target;
+  spec.poseBuf=spec.rivalBuf;
+  spec.display=spec.rivalDisplay||spec.display;
+  spec.target=spec.rivalTarget||spec.target;
+  spec.rivalBuf=oldBuf;
+  spec.rivalDisplay=oldDisplay;
+  spec.rivalTarget=oldTarget;
+  spec.trans=null;
+  spec.lastFlyAt=0;
+  /* fase da passada acompanha cada corredor na troca de papel */
+  var mainPhase=G.runPhase;
+  G.runPhase=spec.rivalState.runPhase||0;
+  spec.rivalState.runPhase=mainPhase;
+  if(spec.looks[b]){
+    spec.appliedLookKey=lookKey(spec.looks[b]);
+    applyLeaderLook(spec.looks[b]);
+  }
+  if(spec.looks[a])applyRivalLook(spec.looks[a]);
+  var top=entries&&entries[0];
+  if(top)specEl('specLeaderName').textContent=
+    top.name+(top.test?' (teste)':'');
+}
+function handleDuelData(data,entries,posesById){
+  var pair=spec.duelPair;
+  if(!pair)return false;
+  var top=entries&&entries[0];
+  if(!top||(top.id!==pair[0]&&top.id!==pair[1])){
+    /* um terceiro tomou a frente: a disputa dos dois acabou e a
+       câmera volta ao líder de verdade pelo caminho normal */
+    clearDuel('top');
+    return false;
+  }
+  /* um terceiro tomou o 2º lugar com folga: o segundo boneco passa
+     a ser ele, para o quadro continuar sendo 1º x 2º de verdade */
+  if(entries.length>1&&entries[0].id===pair[0]&&
+     entries[1].id!==pair[0]&&entries[1].id!==pair[1]){
+    var rivalDistNow=duelEntryDist(entries,pair[1]);
+    if(rivalDistNow==null||entries[1].distance-rivalDistNow>=1){
+      spec.duelPair=[pair[0],entries[1].id];
+      pair=spec.duelPair;
+      spec.rivalBuf=[];spec.rivalDisplay=null;spec.rivalTarget=null;
+      spec.duelExiting=false;
+      if(spec.looks[pair[1]])applyRivalLook(spec.looks[pair[1]]);
+    }
+  }
+  var now=Date.now();
+  var displayElapsed=(specNow()-spec.startAt)/1000-specDelay();
+  var mainRaw=posesById[pair[0]],rivalRaw=posesById[pair[1]];
+  if(mainRaw){
+    var mainPose=normalizeLeaderPose(mainRaw);
+    spec.target=mainPose;
+    spec.leaderTest=!!mainRaw.test;
+    appendDuelPose(spec.poseBuf,mainPose,displayElapsed);
+  }
+  if(rivalRaw){
+    var rivalPose=normalizeLeaderPose(rivalRaw);
+    spec.rivalTarget=rivalPose;
+    appendDuelPose(spec.rivalBuf,rivalPose,displayElapsed);
+  }
+  var distA=duelEntryDist(entries,pair[0]);
+  var distB=duelEntryDist(entries,pair[1]);
+  var gap=(distA!=null&&distB!=null)?Math.abs(distA-distB):
+    (mainRaw&&rivalRaw?Math.abs((mainRaw.dist||0)-(rivalRaw.dist||0)):spec.duelGap);
+  spec.duelGap=gap;
+  var t=Math.max(0,Math.min(1,(11.5-gap)/5.5));
+  spec.duelTarget=t*t*(3-2*t);
+  /* nome e aviso seguem o líder de verdade, com uma segurada curta
+     para o vai-e-vem de centímetros não ficar anunciando troca */
+  if(top.id!==spec.duelTrueLeaderId){
+    var lead=entries.length>1?top.distance-entries[1].distance:99;
+    if(spec.duelBannerPend!==top.id){
+      spec.duelBannerPend=top.id;
+      spec.duelBannerSince=now;
+    }
+    if(lead>=0.8||now-spec.duelBannerSince>=900){
+      var hadLeader=!!spec.duelTrueLeaderId;
+      spec.duelTrueLeaderId=top.id;
+      spec.duelBannerPend='';
+      specEl('specLeaderName').textContent=
+        top.name+(top.test?' (teste)':'');
+      if(hadLeader&&spec.entered&&Date.now()-spec.raceShownAt>2500)
+        showSpecBanner('🏆 Novo líder: '+top.name);
+    }
+  }else spec.duelBannerPend='';
+  if(spec.looks[pair[1]])applyRivalLook(spec.looks[pair[1]]);
+  else askLeaderLook(pair[1]);
+  if(spec.looks[pair[0]]&&
+     lookKey(spec.looks[pair[0]])!==spec.appliedLookKey){
+    spec.appliedLookKey=lookKey(spec.looks[pair[0]]);
+    applyLeaderLook(spec.looks[pair[0]]);
+  }
+  if(gap>=11.5&&!spec.duelExiting){
+    spec.duelExiting=true;
+    spec.duelTarget=0;
+    if(distB!=null&&distA!=null&&distB>distA)swapDuelRoles(entries);
+  }
+  return true;
+}
+var RIVAL_POSE_FIELDS=['playerX','playerY','vy','slideBlend','flyBlend',
+  'stumble','gasBlend','runPhase','laneAnimSm','prevSlideBlend',
+  'slideEntrySm','slideExitSm','wasAir','jumpT','landT','lastPoseAt',
+  'lateralVel'];
+function poseRival(dt){
+  if(!rivalEntry||!spec.rivalDisplay)return;
+  var st=spec.rivalState;
+  var saved={},savedCurrent=current;
+  RIVAL_POSE_FIELDS.forEach(function(k){saved[k]=G[k];});
+  var savedState=G.state,savedCountT=G.countT;
+  RIVAL_POSE_FIELDS.forEach(function(k){
+    if(st[k]!=null)G[k]=st[k];
+  });
+  G.state='running';
+  G.playerX=spec.rivalDisplay.x||0;
+  G.playerY=spec.rivalDisplay.y||0;
+  G.slideBlend=spec.rivalDisplay.sl||0;
+  G.flyBlend=spec.rivalDisplay.fl||0;
+  G.stumble=spec.rivalDisplay.sb||0;
+  G.gasBlend=spec.rivalDisplay.gs||0;
+  G.vy=dt>0?((spec.rivalDisplay.y||0)-(st.prevY||0))/dt:0;
+  G.lateralVel=dt>0?((spec.rivalDisplay.x||0)-(st.prevX||0))/dt:0;
+  st.prevX=spec.rivalDisplay.x||0;
+  st.prevY=spec.rivalDisplay.y||0;
+  G.runPhase=(st.runPhase||0)+dt*(4.9+(spec.rivalDisplay.sp||0)*0.64);
+  current=rivalEntry;
+  try{poseRunner(dt,Math.min(1.3,(spec.rivalDisplay.sp||0)/13));}catch(e){}
+  RIVAL_POSE_FIELDS.forEach(function(k){st[k]=G[k];});
+  RIVAL_POSE_FIELDS.forEach(function(k){G[k]=saved[k];});
+  G.state=savedState;G.countT=savedCountT;
+  current=savedCurrent;
+}
+function updateDuel(dt,displayElapsed){
+  if(!spec.duelPair){
+    if(spec.duelBlend>0){
+      spec.duelBlend=Math.max(0,spec.duelBlend-dt*1.1);
+      if(spec.duelBlend<=0.01)rivalGroup.visible=false;
+    }
+    return;
+  }
+  var rate=spec.duelTarget>spec.duelBlend?1.5:1.1;
+  var diff=spec.duelTarget-spec.duelBlend;
+  var step=Math.max(-rate*dt,Math.min(rate*dt,diff));
+  spec.duelBlend=Math.max(0,Math.min(1,spec.duelBlend+step));
+  var pose=interpolatePose(spec.rivalBuf,displayElapsed);
+  if(pose)spec.rivalDisplay=pose;
+  if(spec.rivalDisplay){
+    spec.rivalZ=Math.max(-13,Math.min(13,
+      -(spec.rivalDisplay.dist-spec.display.dist)));
+    rivalGroup.position.set(spec.rivalDisplay.x||0,0,spec.rivalZ);
+    rivalGroup.rotation.y=Math.PI;
+    rivalGroup.visible=spec.duelBlend>0.03&&!!rivalEntry;
+    if(rivalGroup.visible)poseRival(dt);
+  }else rivalGroup.visible=false;
+  if(spec.duelExiting&&spec.duelBlend<=0.01)clearDuel('exiting');
+}
+function updateDuelTags(){
+  var tagA=specEl('specDuelTagA'),tagB=specEl('specDuelTagB');
+  if(!tagA||!tagB)return;
+  specEl('specHud').setAttribute('data-duel',
+    (spec.duelPair?spec.duelPair.join('x'):'-')+'|'+
+    spec.duelBlend.toFixed(2)+'|'+spec.duelTarget.toFixed(2)+'|'+
+    Math.round(spec.duelGap*10)/10+'|'+spec.phase);
+  if(!spec.duelPair||spec.duelBlend<0.25||!spec.entered||
+     spec.phase!=='racing'){
+    tagA.hidden=true;tagB.hidden=true;
+    return;
+  }
+  var rect=stage.getBoundingClientRect();
+  var entries=spec.entries||[];
+  function place(tag,id,x,y,z){
+    var entry=null,i;
+    for(i=0;i<entries.length;i++)if(entries[i].id===id)entry=entries[i];
+    var name=entry?entry.name:((spec.players[id]||{}).name||'');
+    if(!name){tag.hidden=true;return;}
+    var v=new THREE.Vector3(x,y+2.08,z).project(camera);
+    if(v.z>1||v.x<-1.05||v.x>1.05||v.y<-1.05||v.y>1.05){
+      tag.hidden=true;return;
+    }
+    tag.hidden=false;
+    tag.textContent=name;
+    tag.className='spec-duel-tag'+(id===spec.duelTrueLeaderId?' leader':'');
+    tag.style.left=(rect.left+(v.x*0.5+0.5)*rect.width)+'px';
+    tag.style.top=(rect.top+(-v.y*0.5+0.5)*rect.height)+'px';
+    tag.style.opacity=String(Math.min(1,spec.duelBlend*1.6));
+  }
+  place(tagA,spec.duelPair[0],G.playerX,G.playerY,0);
+  if(spec.rivalDisplay)
+    place(tagB,spec.duelPair[1],spec.rivalDisplay.x||0,
+      spec.rivalDisplay.y||0,spec.rivalZ||0);
+  else tagB.hidden=true;
+}
+
 /* ---------- sincronia do líder no telão ----------
    Antes, a distância do líder era esticada pela velocidade por cima
    de uma pose velha e a via/altura corriam atrás dela: o avatar
@@ -12948,6 +13410,7 @@ function applySpecDisplay(pose,dt){
 }
 function enterSpecRace(){
   if(spec.entered||!spec.seed)return;
+  clearDuel('enter');
   if(!current){preloadSpecModels();return;}
   spec.entered=true;
   spec.raceShownAt=Date.now();
@@ -13006,14 +13469,22 @@ function enterSpecRace(){
 function applySpecData(data){
   if(!spec.active)return;
   if(data.duration)spec.duration=data.duration;
+  var newSpecRace=data.startAt&&spec.startAt&&data.startAt>spec.startAt;
   if(data.startAt)spec.startAt=data.startAt;
+  if(newSpecRace){
+    /* mesma sala, corrida nova: nada da anterior fica na tela */
+    spec.poseBuf=[];spec.leaderId='';spec.trans=null;
+    spec.finalSig='';spec.entered=false;clearDuel('newrace');
+    if(!data.entries)spec.entries=[];
+  }
   if(data.endAt)spec.endAt=data.endAt;
   if(data.seed)spec.seed=data.seed;
   if(data.raceIds)spec.raceIds=data.raceIds;
   if(data.players){
+    var prevPlayers=spec.players;
     spec.players={};spec.order=[];
     data.players.forEach(function(p){
-      var oldP=spec.players[p.id]||{};
+      var oldP=prevPlayers[p.id]||{};
       spec.players[p.id]={id:p.id,name:p.name||'Jogador',host:!!p.host,
         test:!!p.test,online:p.online!==false,
         photo:validPhoto(p.photo)?p.photo:(oldP.photo||'')};
@@ -13022,10 +13493,41 @@ function applySpecData(data){
   }
   var phase=data.phase||spec.phase;
   if(phase==='checking')phase='lobby';
+  if((phase==='racing'||phase==='starting')&&spec.phase==='finished'&&
+     spec.finalSeenStartAt&&spec.startAt===spec.finalSeenStartAt&&
+     !newSpecRace)return;
   var entries=data.entries||spec.entries;
   if(data.entries)spec.entries=data.entries;
   var leader=data.leader||null;
-  if(leader){
+  var rival=data.rival||null;
+  [leader,rival].forEach(function(r){
+    if(r&&r.lookObj){
+      var validLook=validateLook(r.lookObj);
+      if(validLook)spec.looks[r.id]=validLook;
+    }
+  });
+  if(phase!=='racing'&&spec.duelPair)clearDuel('phase:'+phase);
+  var duelHandled=false;
+  if(phase==='racing'&&spec.entered&&entries&&entries.length>=2&&
+     (leader||rival)){
+    if(!spec.duelPair&&leader&&rival&&leader.id!==rival.id&&
+       spec.leaderId===leader.id&&
+       Math.abs((leader.dist||0)-(rival.dist||0))<=7.5){
+      spec.duelPair=[leader.id,rival.id];
+      spec.duelExiting=false;
+      spec.rivalBuf=[];spec.rivalDisplay=null;
+      spec.duelTrueLeaderId=entries[0].id;
+      specEl('specLeaderName').textContent=
+        entries[0].name+(entries[0].test?' (teste)':'');
+    }
+    if(spec.duelPair){
+      var posesById={};
+      if(leader)posesById[leader.id]=leader;
+      if(rival)posesById[rival.id]=rival;
+      duelHandled=handleDuelData(data,entries,posesById);
+    }
+  }
+  if(leader&&!duelHandled){
     var pose=normalizeLeaderPose(leader);
     spec.target=pose;
     spec.leaderTest=!!leader.test;
@@ -13140,8 +13642,8 @@ function applySpecData(data){
       renderSpecWaiting();
       return;
     }
-    if(spec.entered&&leader&&
-       Math.abs(spec.target.dist-G.distance)>14&&
+    if(spec.entered&&leader&&!spec.duelPair&&
+       Math.abs(spec.target.dist-G.distance)>30&&
        Date.now()-(spec.lastResync||0)>4000){
       /* voltou de uma queda de conexão: ressincroniza a trilha */
       spec.lastResync=Date.now();
@@ -13154,6 +13656,7 @@ function applySpecData(data){
   }
   if(phase==='finished'){
     spec.phase='finished';
+    spec.finalSeenStartAt=spec.startAt;
     spec.statusKey='finished';
     G.state='finished';
     /* pódio redesenhado só quando a classificação muda de verdade,
@@ -13226,6 +13729,7 @@ function onSpecMessage(msg){
     /* pacote em que este telão não consta como espectador: é de
        antes da recusa (já há 2 telões) — ignora */
     if(Array.isArray(msg.specs)&&msg.specs.indexOf(spec.id)<0)return;
+    if(msg.startAt&&spec.startAt&&msg.startAt<spec.startAt)return;
     spec.foundHost=true;spec.hostSeen=now;
     if(msg.hostTime)spec.offset=msg.hostTime-now;
     if(msg.phase==='lobby'||msg.phase==='waiting-next'||
@@ -13240,6 +13744,7 @@ function onSpecMessage(msg){
     return;
   }
   if(msg.kind==='start'){
+    if(msg.startAt&&spec.startAt&&msg.startAt<=spec.startAt)return;
     spec.foundHost=true;spec.hostSeen=now;
     spec.entered=false;
     spec.entries=[];spec.finalRenderedAt=0;
@@ -13250,12 +13755,14 @@ function onSpecMessage(msg){
   }
   if(msg.kind==='spec'){
     if(Array.isArray(msg.specs)&&msg.specs.indexOf(spec.id)<0)return;
+    if(msg.startAt&&spec.startAt&&msg.startAt<spec.startAt)return;
     spec.foundHost=true;spec.hostSeen=now;
     if(msg.hostTime)spec.offset=msg.hostTime-now;
     if(msg.players){
+      var prevPlayers2=spec.players;
       spec.players={};spec.order=[];
       msg.players.forEach(function(p){
-        var oldP2=spec.players[p.id]||{};
+        var oldP2=prevPlayers2[p.id]||{};
         spec.players[p.id]={id:p.id,name:p.name||'Jogador',host:!!p.host,
           test:!!p.test,online:p.online!==false,
           photo:validPhoto(p.photo)?p.photo:(oldP2.photo||'')};
@@ -13271,12 +13778,17 @@ function onSpecMessage(msg){
     }));
     applySpecData({phase:msg.phase,duration:msg.duration,
       startAt:msg.startAt,endAt:msg.endAt,seed:msg.seed,
-      raceIds:msg.raceIds,entries:entries,leader:msg.leader});
+      raceIds:msg.raceIds,entries:entries,leader:msg.leader,
+      rival:msg.rival||null});
     return;
   }
   if(msg.kind==='final'){
+    if(msg.startAt&&spec.startAt&&msg.startAt<spec.startAt)return;
+    if(spec.phase==='waiting'&&msg.startAt&&spec.finalSeenStartAt&&
+       msg.startAt<=spec.finalSeenStartAt)return;
     spec.foundHost=true;spec.hostSeen=now;
-    applySpecData({phase:'finished',entries:msg.standings||[]});
+    applySpecData({phase:'finished',startAt:msg.startAt,
+      entries:msg.standings||[]});
   }
 }
 function resetSpecState(){
@@ -13290,7 +13802,8 @@ function resetSpecState(){
     coins:0,elapsed:0,lane:0};
   spec.poseBuf=[];spec.leaderTest=false;spec.lastFlyAt=0;
   spec.finalRenderedAt=0;spec.lastStandingsUi=0;
-  spec.statusKey='';spec.finalSig='';spec.lastFeed=0;
+  spec.statusKey='';spec.finalSig='';spec.lastFeed=0;spec.finalSeenStartAt=0;
+  clearDuel();
 }
 function startSpecTimer(){
   clearInterval(spec.timer);
@@ -13401,12 +13914,26 @@ function updateSpecTest(dt){
   var leaderId=pickLeader(entries,spec.leaderState,now);
   var bot=null;
   spec.testBots.forEach(function(b){if(b.id===leaderId)bot=b;});
+  var rivalBot=null;
+  if(bot&&entries.length>1){
+    var rivalEntry2=null;
+    entries.forEach(function(e){
+      if(!rivalEntry2&&e.id!==bot.id)rivalEntry2=e;
+    });
+    if(rivalEntry2&&Math.abs(rivalEntry2.distance-
+        (entries.filter(function(e){return e.id===bot.id;})[0]||{}).distance)<=16)
+      spec.testBots.forEach(function(b){
+        if(b.id===rivalEntry2.id)rivalBot=b;
+      });
+  }
   var finished=now>=spec.endAt;
   applySpecData({phase:finished?'finished':'racing',
     duration:spec.duration,startAt:spec.startAt,endAt:spec.endAt,
     seed:spec.seed,entries:entries,
     leader:bot?Object.assign({id:bot.id,name:bot.name,test:true,
-      lookObj:bot.lookObj},botPose(bot,elapsed)):null});
+      lookObj:bot.lookObj},botPose(bot,elapsed)):null,
+    rival:rivalBot?Object.assign({id:rivalBot.id,name:rivalBot.name,
+      test:true,lookObj:rivalBot.lookObj},botPose(rivalBot,elapsed)):null});
 }
 function exitSpec(){
   clearPauseState();
@@ -13423,7 +13950,7 @@ function exitSpec(){
     spec.client.close();
   }
   spec.client=null;spec.connected=false;spec.active=false;spec.test=false;
-  spec.phase='idle';spec.entered=false;
+  spec.phase='idle';spec.entered=false;clearDuel();
   specEl('specOverlay').hidden=true;
   if(mode==='game')exitGame();
   document.body.className='';
@@ -13461,7 +13988,7 @@ function cleanupHostSpec(){
   clearPauseState();
   clearInterval(spec.timer);
   spec.active=false;spec.hostMode=false;spec.test=false;
-  spec.phase='idle';spec.entered=false;
+  spec.phase='idle';spec.entered=false;clearDuel();
   specEl('specOverlay').hidden=true;
   document.querySelectorAll('[data-spec-exit]').forEach(function(b){
     b.textContent='Sair do telão';
@@ -13520,7 +14047,7 @@ function feedHostSpec(force){
   if(phase==='checking')phase='lobby';
   var entries=(phase==='finished'&&room.finalStandings)?
     room.finalStandings:computeStandings();
-  var leader=null;
+  var leader=null,rival=null;
   if((phase==='starting'||phase==='racing')&&entries.length){
     var leaderId=pickLeader(entries,spec.leaderState,now);
     var entry=null,i;
@@ -13529,23 +14056,23 @@ function feedHostSpec(force){
     if(entry){
       var p=room.players[entry.id]||{};
       var pose=p.pose||{x:0,y:0,st:0,sp:0,at:0};
-      leader={id:entry.id,name:entry.name,test:!!entry.test,
-        dist:Math.round((pose.dist!=null?pose.dist:entry.distance)*100)/100,
-        coins:entry.coins,
-        x:Math.round((pose.x||0)*100)/100,
-        y:Math.round((pose.y||0)*100)/100,
-        st:pose.st|0,sp:Math.round((pose.sp||0)*10)/10,
-        elapsed:Math.round((pose.elapsed||0)*1000)/1000,
-        sl:pose.sl||0,fl:pose.fl||0,sb:pose.sb||0,gs:pose.gs||0,
-        fx:pose.fx|0,flyAt:pose.flyAt||0,birdLane:pose.birdLane|0,flyLane:pose.flyLane|0,bh:pose.bh|0,
-        lane:pose.lane|0,
-        lookObj:p.lookObj||null};
+      leader=specRunnerOut(entry,pose,p.lookObj||null);
+      leader.lookObj=p.lookObj||null;
+      var rivalEntry=null;
+      for(i=0;i<entries.length;i++)
+        if(entries[i].id!==entry.id){rivalEntry=entries[i];break;}
+      if(rivalEntry&&Math.abs(rivalEntry.distance-entry.distance)<=16){
+        var rp2=room.players[rivalEntry.id]||{};
+        var rpose2=rp2.pose||{x:0,y:0,st:0,sp:0,at:0};
+        rival=specRunnerOut(rivalEntry,rpose2,rp2.lookObj||null);
+        rival.lookObj=rp2.lookObj||null;
+      }
     }
   }
   applySpecData({phase:phase,duration:room.duration,
     startAt:room.startAt,endAt:room.endAt,seed:room.seed,
     raceIds:room.raceIds,players:rosterList(),
-    entries:entries,leader:leader});
+    entries:entries,leader:leader,rival:rival});
 }
 function specTick(){
   if(!spec.active)return;
@@ -13604,12 +14131,15 @@ function specTick(){
     var pose=blendLeaderTransition(
       interpolatePose(spec.poseBuf,displayElapsed),now);
     if(pose)applySpecDisplay(pose,dt);
+    updateDuel(dt,displayElapsed);
     var d=spec.display,t=spec.target;
     if(now-spec.lastTimeUi>240){
       spec.lastTimeUi=now;
       var left=spec.endAt?(spec.endAt-specNow())/1000:spec.duration;
       specEl('specTime').textContent='⏱ '+fmtTime(left);
-      specEl('specLeaderStats').textContent=
+      var topEntry=spec.duelPair&&spec.entries&&spec.entries[0];
+      specEl('specLeaderStats').textContent=topEntry?
+        Math.floor(topEntry.distance)+' m · 🪙 '+topEntry.coins:
         Math.floor(d.dist)+' m · 🪙 '+d.coins;
       var live=specEl('specLeaderBox').querySelector('.live');
       live.textContent=(!spec.test&&!spec.hostMode&&spec.foundHost&&
@@ -13653,6 +14183,7 @@ specEl('specHostRunBtn').addEventListener('click',hostBecomeRunner);
 specEl('specHostRunFinalBtn').addEventListener('click',hostBecomeRunner);
 specEl('specHostAgainBtn').addEventListener('click',function(){
   if(!spec.hostMode)return;
+  if(room.phase==='starting'||room.phase==='racing')return;
   room.phase='lobby';
   spec.finalSig='';
   startRoomRace();
@@ -13718,6 +14249,504 @@ document.querySelectorAll('[data-spec-full]').forEach(function(b){
     }catch(e){showSpecBanner('Tela cheia não liberada aqui');}
   });
 });
+
+/* ================= PRINT PARA COMPARTILHAR =================
+   Dois botões de compartilhar: o resultado completo da sala (pódio +
+   classificação inteira, mesmo com 50 corredores e a lista rolando na
+   tela) e o avatar do jeitinho que está montado (pose atual incluída).
+   A imagem é desenhada aqui no aparelho, no padrão visual do jogo, e
+   vai para o compartilhamento do celular (redes sociais); se o
+   aparelho não compartilhar arquivo, a imagem é baixada para a
+   galeria. A imagem do resultado já nasce pronta quando o pódio
+   aparece, para o toque compartilhar na hora. */
+function shareRoundRect(ctx,x,y,w,h,r){
+  r=Math.min(r,w/2,h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+function shareFitText(ctx,text,maxW){
+  text=String(text==null?'':text);
+  if(ctx.measureText(text).width<=maxW)return text;
+  while(text.length>1&&ctx.measureText(text+'…').width>maxW)
+    text=text.slice(0,-1);
+  return text+'…';
+}
+function shareInitialsColor(name){
+  var colors=['#2e7d4f','#2e6fd8','#d84f8a','#e86a2a','#7a4fa3','#0e8a7b','#c93b3b','#17365e'];
+  var h=0,i,str=String(name||'');
+  for(i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))>>>0;
+  return colors[h%colors.length];
+}
+function shareLoadPhoto(photo){
+  return new Promise(function(resolve){
+    if(!validPhoto(photo)){resolve(null);return;}
+    var img=new Image(),done=false;
+    var timer=setTimeout(function(){if(!done){done=true;resolve(null);}},2500);
+    img.onload=function(){if(!done){done=true;clearTimeout(timer);resolve(img);}};
+    img.onerror=function(){if(!done){done=true;clearTimeout(timer);resolve(null);}};
+    img.src=photo;
+  });
+}
+function shareDrawPhoto(ctx,img,name,cx,cy,r){
+  ctx.save();
+  ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.closePath();
+  if(img){
+    ctx.clip();
+    var scale=Math.max((r*2)/img.width,(r*2)/img.height);
+    var w=img.width*scale,h=img.height*scale;
+    ctx.drawImage(img,cx-w/2,cy-h/2,w,h);
+  }else{
+    ctx.fillStyle=shareInitialsColor(name);ctx.fill();
+    ctx.fillStyle='#fff';
+    ctx.font='700 '+Math.round(r*0.92)+'px Fredoka,system-ui,sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(initialsOf(name),cx,cy+r*0.05);
+  }
+  ctx.restore();
+  ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);
+  ctx.lineWidth=Math.max(3,r*0.09);ctx.strokeStyle='rgba(255,255,255,.95)';
+  ctx.stroke();
+}
+function shareDrawCoin(ctx,cx,cy,r){
+  ctx.save();
+  ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);
+  ctx.fillStyle='#ffc61a';ctx.fill();
+  ctx.lineWidth=r*0.22;ctx.strokeStyle='#c98a04';ctx.stroke();
+  ctx.fillStyle='#8a5a00';
+  ctx.font='700 '+Math.round(r*1.25)+'px Fredoka,system-ui,sans-serif';
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('★',cx,cy+r*0.06);
+  ctx.restore();
+}
+function shareDrawTrees(ctx,W,H,baseY,scale,color){
+  ctx.save();ctx.fillStyle=color;
+  var xs=[-30,60,150,W-190,W-100,W-10],i,x,h,w;
+  for(i=0;i<xs.length;i++){
+    x=xs[i];h=(150+(i%3)*55)*scale;w=86*scale;
+    ctx.beginPath();
+    ctx.moveTo(x,baseY);ctx.lineTo(x+w/2,baseY-h);ctx.lineTo(x+w,baseY);
+    ctx.closePath();ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x+w*0.14,baseY-h*0.34);
+    ctx.lineTo(x+w/2,baseY-h*1.22);
+    ctx.lineTo(x+w*0.86,baseY-h*0.34);
+    ctx.closePath();ctx.fill();
+  }
+  ctx.restore();
+}
+function shareTitle(ctx,cx,y,size){
+  ctx.save();
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font=size+'px "Luckiest Guy",Fredoka,system-ui,sans-serif';
+  var w1=ctx.measureText('CORRIDA').width;
+  ctx.font=Math.round(size*0.52)+'px "Luckiest Guy",Fredoka,system-ui,sans-serif';
+  var wNa=ctx.measureText('NA ').width;
+  ctx.font=size+'px "Luckiest Guy",Fredoka,system-ui,sans-serif';
+  var w2=ctx.measureText('TRILHA').width;
+  var total=Math.max(w1,wNa+w2);
+  var plaqueW=total+size*1.15,plaqueH=size*2.45;
+  shareRoundRect(ctx,cx-plaqueW/2,y,plaqueW,plaqueH,size*0.34);
+  ctx.fillStyle='#8a5a2b';ctx.fill();
+  ctx.lineWidth=size*0.09;ctx.strokeStyle='#5f3a17';ctx.stroke();
+  shareRoundRect(ctx,cx-plaqueW/2+size*0.14,y+size*0.14,
+    plaqueW-size*0.28,plaqueH-size*0.28,size*0.26);
+  ctx.lineWidth=size*0.045;ctx.strokeStyle='rgba(255,230,180,.5)';ctx.stroke();
+  ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowOffsetY=size*0.06;
+  ctx.fillStyle='#b8f0c8';
+  ctx.font=size+'px "Luckiest Guy",Fredoka,system-ui,sans-serif';
+  ctx.fillText('CORRIDA',cx,y+plaqueH*0.30);
+  var line2W=wNa+w2,startX=cx-line2W/2;
+  ctx.textAlign='left';
+  ctx.fillStyle='#ffe9a8';
+  ctx.font=Math.round(size*0.52)+'px "Luckiest Guy",Fredoka,system-ui,sans-serif';
+  ctx.fillText('NA ',startX,y+plaqueH*0.72);
+  ctx.fillStyle='#ffc61a';
+  ctx.font=size+'px "Luckiest Guy",Fredoka,system-ui,sans-serif';
+  ctx.fillText('TRILHA',startX+wNa,y+plaqueH*0.72);
+  ctx.restore();
+  return plaqueH;
+}
+function shareDownloadBlob(blob,filename){
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  a.href=url;a.download=filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url);},5000);
+}
+/* Compartilha o arquivo pelo celular (redes sociais, WhatsApp,
+   galeria...). Sem compartilhamento de arquivo, baixa a imagem.
+   Cancelar a folha de compartilhamento não baixa nada. */
+function shareImageBlob(blob,filename,title,text){
+  var file=null;
+  try{file=new File([blob],filename,{type:'image/png'});}catch(e){file=null;}
+  if(file&&navigator.share&&navigator.canShare){
+    var data={files:[file],title:title,text:text};
+    var can=false;
+    try{can=navigator.canShare(data);}catch(e){can=false;}
+    if(can){
+      return navigator.share(data).then(function(){return 'shared';},
+        function(err){
+          if(err&&err.name==='AbortError')return 'cancelled';
+          shareDownloadBlob(blob,filename);
+          return 'downloaded';
+        });
+    }
+  }
+  shareDownloadBlob(blob,filename);
+  return Promise.resolve('downloaded');
+}
+function shareCanvasBlob(canvas){
+  return new Promise(function(resolve){
+    if(canvas.toBlob){
+      canvas.toBlob(function(blob){resolve(blob);},'image/png');
+    }else resolve(null);
+  });
+}
+function shareDataUrlBlob(dataUrl){
+  var parts=dataUrl.split(','),bin=atob(parts[1]||'');
+  var bytes=new Uint8Array(bin.length),i;
+  for(i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return new Blob([bytes],{type:'image/png'});
+}
+function shareBusy(btn,busy){
+  if(!btn)return;
+  btn.disabled=!!busy;
+  btn.setAttribute('aria-busy',busy?'true':'false');
+}
+
+/* ---------- imagem do resultado completo ---------- */
+var resultShareCache={sig:'',blob:null,promise:null};
+function resultShareSig(entries,code,meId,players){
+  return code+'|'+(meId||'')+'|'+entries.map(function(e){
+    var photo=e.photo||((players||{})[e.id]||{}).photo||'';
+    return e.id+':'+e.pos+':'+e.distance+':'+e.coins+':'+e.name+':'+photo.length;
+  }).join('|');
+}
+function buildResultCanvas(entries,code,meId,players){
+  entries=assignPositions(entries.slice());
+  var photoPromises=entries.map(function(e){
+    return shareLoadPhoto(e.photo||((players||{})[e.id]||{}).photo||'');
+  });
+  var fontsReady=Promise.resolve();
+  if(document.fonts&&document.fonts.load){
+    fontsReady=Promise.race([
+      Promise.all([
+        document.fonts.load('90px "Luckiest Guy"'),
+        document.fonts.load('700 40px Fredoka')
+      ]),
+      new Promise(function(r){setTimeout(r,1800);})
+    ]).catch(function(){});
+  }
+  return Promise.all([Promise.all(photoPromises),fontsReady]).then(function(res){
+    var photos=res[0];
+    var n=entries.length;
+    var cols=n>12?2:1;
+    var W=cols===2?1440:1080;
+    var margin=54,cardX=margin,cardW=W-margin*2;
+    var headerH=348;
+    var podiumGroups={};
+    entries.forEach(function(e){
+      if(e.pos>=1&&e.pos<=3){
+        if(!podiumGroups[e.pos])podiumGroups[e.pos]=[];
+        podiumGroups[e.pos].push(e);
+      }
+    });
+    var podiumH=podiumGroups[1]?416:0;
+    var rows=Math.ceil(n/cols),rowH=82,rowGap=12;
+    var listH=rows?rows*rowH+(rows-1)*rowGap:0;
+    var footerH=104;
+    var H=headerH+podiumH+(podiumH?34:0)+listH+footerH;
+    var canvas=document.createElement('canvas');
+    canvas.width=W;canvas.height=H;
+    var ctx=canvas.getContext('2d');
+    var bg=ctx.createLinearGradient(0,0,0,H);
+    bg.addColorStop(0,'#1d6b3d');bg.addColorStop(0.55,'#14532d');
+    bg.addColorStop(1,'#0b3520');
+    ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+    var glow=ctx.createRadialGradient(W*0.86,-60,40,W*0.86,-60,520);
+    glow.addColorStop(0,'rgba(255,233,138,.5)');
+    glow.addColorStop(1,'rgba(255,233,138,0)');
+    ctx.fillStyle=glow;ctx.fillRect(0,0,W,560);
+    shareDrawTrees(ctx,W,H,headerH+70,1.05,'rgba(6,40,22,.45)');
+    shareDrawTrees(ctx,W,H,H+10,1.25,'rgba(6,40,22,.55)');
+    shareTitle(ctx,W/2,38,92);
+    ctx.save();
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle='#fff7dd';
+    ctx.font='700 43px Fredoka,system-ui,sans-serif';
+    ctx.fillText('🏁 Resultado da corrida',W/2,292);
+    ctx.restore();
+    var cardY=headerH-6;
+    var cardH=podiumH+(podiumH?34:0)+listH+52;
+    shareRoundRect(ctx,cardX,cardY,cardW,cardH,38);
+    var cardBg=ctx.createLinearGradient(0,cardY,0,cardY+cardH);
+    cardBg.addColorStop(0,'#fffdf6');cardBg.addColorStop(1,'#ffefd2');
+    ctx.fillStyle=cardBg;ctx.fill();
+    ctx.lineWidth=5;ctx.strokeStyle='rgba(95,58,23,.55)';ctx.stroke();
+    var y=cardY+26;
+    if(podiumH){
+      var order=[2,1,3].filter(function(p){return podiumGroups[p];});
+      var colGap=22;
+      var colW=(cardW-72-colGap*(order.length-1))/order.length;
+      var baseY=y+podiumH-8;
+      var heights={1:392,2:348,3:312};
+      var fills={1:['#ffe98a','#f5b90d'],2:['#f4f7fa','#c7d0d9'],3:['#f6cf9f','#d98a4b']};
+      var strokes={1:'#a86e00',2:'#7d93a8',3:'#8a4a1c'};
+      order.forEach(function(pos,ci){
+        var group=podiumGroups[pos];
+        var x=cardX+36+ci*(colW+colGap);
+        var h=heights[pos],top=baseY-h;
+        shareRoundRect(ctx,x,top,colW,h,26);
+        var g=ctx.createLinearGradient(0,top,0,baseY);
+        g.addColorStop(0,fills[pos][0]);g.addColorStop(1,fills[pos][1]);
+        ctx.fillStyle=g;ctx.fill();
+        ctx.lineWidth=4;ctx.strokeStyle=strokes[pos];ctx.stroke();
+        var cx=x+colW/2;
+        ctx.save();
+        ctx.beginPath();ctx.arc(cx,top+46,37,0,Math.PI*2);
+        ctx.fillStyle='rgba(255,255,255,.88)';ctx.fill();
+        ctx.lineWidth=4;ctx.strokeStyle=strokes[pos];ctx.stroke();
+        ctx.fillStyle='#4a3200';
+        ctx.font='700 46px Fredoka,system-ui,sans-serif';
+        ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText(String(pos),cx,top+49);
+        ctx.restore();
+        var first=group[0];
+        var firstIdx=entries.indexOf(first);
+        shareDrawPhoto(ctx,photos[firstIdx],first.name,cx,top+132,43);
+        ctx.save();
+        ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillStyle='#2c2100';
+        var shown=group.slice(0,pos===3?2:3);
+        shown.forEach(function(e,i){
+          ctx.font='700 '+(group.length>1?31:37)+'px Fredoka,system-ui,sans-serif';
+          var nm=e.name+(e.test?' (teste)':'')+(e.id===meId?' (você)':'');
+          ctx.fillText(shareFitText(ctx,nm,colW-28),cx,top+198+i*38);
+        });
+        if(group.length>shown.length){
+          ctx.font='700 29px Fredoka,system-ui,sans-serif';
+          ctx.fillText('+ '+(group.length-shown.length)+' empatados',
+            cx,top+198+shown.length*38);
+        }
+        ctx.font='700 34px Fredoka,system-ui,sans-serif';
+        ctx.fillStyle='rgba(44,33,0,.85)';
+        ctx.fillText(Math.floor(first.distance)+' m · '+first.coins+' moedas',
+          cx,baseY-32);
+        ctx.restore();
+      });
+      y=baseY+34;
+    }
+    var listX=cardX+36,listW=cardW-72;
+    var colW2=cols===2?(listW-20)/2:listW;
+    entries.forEach(function(e,i){
+      var col=cols===2?Math.floor(i/rows):0;
+      var row=cols===2?i%rows:i;
+      var x=listX+col*(colW2+20);
+      var ry=y+row*(rowH+rowGap);
+      var mine=e.id===meId;
+      shareRoundRect(ctx,x,ry,colW2,rowH,20);
+      ctx.fillStyle=mine?'#fff3c4':'#ffffff';ctx.fill();
+      ctx.lineWidth=mine?4:3;
+      ctx.strokeStyle=mine?'#f5b90d':'#efe3c8';ctx.stroke();
+      var badgeColors={1:'#f5b90d',2:'#c7d0d9',3:'#d98a4b'};
+      ctx.save();
+      ctx.beginPath();ctx.arc(x+42,ry+rowH/2,29,0,Math.PI*2);
+      ctx.fillStyle=badgeColors[e.pos]||'#2e7d4f';ctx.fill();
+      ctx.fillStyle=e.pos<=3?'#2c2100':'#ffffff';
+      ctx.font='700 '+(e.pos>9?30:34)+'px Fredoka,system-ui,sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(String(e.pos),x+42,ry+rowH/2+2);
+      ctx.restore();
+      shareDrawPhoto(ctx,photos[i],e.name,x+106,ry+rowH/2,29);
+      ctx.save();
+      ctx.textBaseline='middle';
+      ctx.fillStyle='#22301f';
+      ctx.font='700 '+(cols===2?33:36)+'px Fredoka,system-ui,sans-serif';
+      ctx.textAlign='right';
+      var stats=Math.floor(e.distance)+' m';
+      var statsW=ctx.measureText(stats).width;
+      var coinText=String(e.coins);
+      var coinW=ctx.measureText(coinText).width;
+      var rightX=x+colW2-26;
+      ctx.fillText(coinText,rightX,ry+rowH/2+1);
+      shareDrawCoin(ctx,rightX-coinW-27,ry+rowH/2,16);
+      ctx.fillText(stats,rightX-coinW-58,ry+rowH/2+1);
+      ctx.textAlign='left';
+      var nameMaxW=colW2-146-26-(statsW+coinW+72);
+      var nm=e.name+((e.test&&cols===1)?' (teste)':'')+(mine?' (você)':'');
+      ctx.fillText(shareFitText(ctx,nm,Math.max(90,nameMaxW)),
+        x+146,ry+rowH/2+1);
+      ctx.restore();
+    });
+    ctx.save();
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle='rgba(255,247,221,.92)';
+    ctx.font='700 34px Fredoka,system-ui,sans-serif';
+    ctx.fillText(code&&code!=='TESTE'?
+      '🌳 Corrida na Trilha · sala '+code:'🌳 Corrida na Trilha',
+      W/2,H-footerH/2+8);
+    ctx.restore();
+    return canvas;
+  });
+}
+function prepareResultShare(entries,code,meId,players){
+  if(!entries||!entries.length)return null;
+  var sig=resultShareSig(entries,code,meId,players);
+  if(resultShareCache.sig===sig&&(resultShareCache.blob||resultShareCache.promise))
+    return resultShareCache.promise;
+  resultShareCache={sig:sig,blob:null,promise:null};
+  var promise=buildResultCanvas(entries,code,meId,players)
+    .then(function(canvas){return shareCanvasBlob(canvas);})
+    .then(function(blob){
+      if(resultShareCache.sig===sig)resultShareCache.blob=blob;
+      return blob;
+    })
+    .catch(function(){return null;});
+  resultShareCache.promise=promise;
+  return promise;
+}
+function shareResult(entries,code,meId,players,btn){
+  if(!entries||!entries.length)return;
+  var filename='corrida-na-trilha-resultado'+
+    (code&&code!=='TESTE'?'-sala-'+code:'')+'.png';
+  var title='Resultado da Corrida na Trilha';
+  var text='🏁 Resultado da corrida na Corrida na Trilha!';
+  var sig=resultShareSig(entries,code,meId,players);
+  if(resultShareCache.sig===sig&&resultShareCache.blob){
+    shareImageBlob(resultShareCache.blob,filename,title,text);
+    return;
+  }
+  shareBusy(btn,true);
+  prepareResultShare(entries,code,meId,players).then(function(blob){
+    shareBusy(btn,false);
+    if(blob)shareImageBlob(blob,filename,title,text);
+    else showErr('não consegui gerar a imagem do resultado neste aparelho.');
+  });
+}
+document.getElementById('shareResultBtn').addEventListener('click',function(){
+  shareResult(room.finalStandings||computeStandings(),room.code,room.id,
+    room.players,this);
+});
+document.getElementById('specShareBtn').addEventListener('click',function(){
+  shareResult(spec.entries,spec.test?'TESTE':spec.code,null,spec.players,this);
+});
+
+/* ---------- imagem do avatar ---------- */
+function buildAvatarCanvas(){
+  if(!current||!avatarReady())return null;
+  var tr=ensureThumbRenderer();
+  if(!tr)return null;
+  var sceneryWas=scenery.visible,gameWas=gameWorld.visible;
+  scenery.visible=false;gameWorld.visible=false;
+  tr.setSize(960,1080);
+  var cam=new THREE.PerspectiveCamera(33,960/1080,0.05,50);
+  cam.position.set(0,1.04,4.55);
+  cam.lookAt(0,0.94,0);
+  try{tr.render(scene,cam);}catch(e){
+    tr.setSize(224,224);
+    scenery.visible=sceneryWas;gameWorld.visible=gameWas;
+    return null;
+  }
+  var W=1080,H=1350;
+  var canvas=document.createElement('canvas');
+  canvas.width=W;canvas.height=H;
+  var ctx=canvas.getContext('2d');
+  var sky=ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,'#5db9ec');sky.addColorStop(0.45,'#a5dcf7');
+  sky.addColorStop(0.72,'#d9f2dc');sky.addColorStop(1,'#b7e3a8');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+  ctx.save();
+  ctx.beginPath();ctx.arc(910,150,104,0,Math.PI*2);
+  ctx.fillStyle='rgba(255,243,176,.4)';ctx.fill();
+  ctx.beginPath();ctx.arc(910,150,68,0,Math.PI*2);
+  ctx.fillStyle='#ffe98a';ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.95)';
+  [[190,150,118,40],[282,128,80,34],[700,96,96,32],[782,80,64,27]]
+    .forEach(function(c){
+      ctx.beginPath();ctx.ellipse(c[0],c[1],c[2],c[3],0,0,Math.PI*2);ctx.fill();
+    });
+  ctx.restore();
+  ctx.save();
+  ctx.fillStyle='#7fb2c9';
+  ctx.beginPath();ctx.moveTo(-60,700);ctx.lineTo(230,360);
+  ctx.lineTo(450,700);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#5d97b5';
+  ctx.beginPath();ctx.moveTo(160,700);ctx.lineTo(540,270);
+  ctx.lineTo(900,700);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ffffff';
+  ctx.beginPath();ctx.moveTo(540,270);ctx.lineTo(632,382);
+  ctx.lineTo(580,408);ctx.lineTo(540,366);ctx.lineTo(496,410);
+  ctx.lineTo(452,380);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#4c8a72';
+  ctx.beginPath();ctx.moveTo(640,700);ctx.lineTo(920,410);
+  ctx.lineTo(1160,700);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#57a75e';
+  ctx.fillRect(0,660,W,240);
+  ctx.beginPath();ctx.moveTo(0,720);
+  ctx.quadraticCurveTo(270,640,570,706);
+  ctx.quadraticCurveTo(850,766,1080,700);
+  ctx.lineTo(1080,1350);ctx.lineTo(0,1350);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#6fbc67';
+  ctx.beginPath();ctx.moveTo(0,880);
+  ctx.quadraticCurveTo(350,800,700,862);
+  ctx.quadraticCurveTo(920,900,1080,856);
+  ctx.lineTo(1080,1350);ctx.lineTo(0,1350);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#dfc08a';
+  ctx.beginPath();ctx.moveTo(470,1350);ctx.lineTo(516,900);
+  ctx.quadraticCurveTo(540,852,574,900);ctx.lineTo(660,1350);
+  ctx.closePath();ctx.fill();
+  ctx.restore();
+  shareDrawTrees(ctx,W,H,1050,1.02,'rgba(31,107,61,.85)');
+  shareTitle(ctx,W/2,42,96);
+  ctx.save();
+  ctx.beginPath();ctx.ellipse(W/2,1128,238,42,0,0,Math.PI*2);
+  ctx.fillStyle='rgba(20,60,30,.28)';ctx.fill();
+  ctx.restore();
+  /* desenha direto do canvas 3D, na mesma hora: virar imagem e
+     desenhar depois sairia em branco (a imagem ainda carregando) */
+  ctx.drawImage(tr.domElement,80,205,920,1035);
+  tr.setSize(224,224);
+  scenery.visible=sceneryWas;gameWorld.visible=gameWas;
+  var name=(typeof SAVE!=='undefined'&&SAVE&&SAVE.name)?SAVE.name:'';
+  if(name){
+    ctx.save();
+    ctx.font='700 46px Fredoka,system-ui,sans-serif';
+    var label=shareFitText(ctx,name,760);
+    var pillW=ctx.measureText(label).width+96;
+    shareRoundRect(ctx,W/2-pillW/2,1192,pillW,84,42);
+    ctx.fillStyle='rgba(255,253,246,.96)';ctx.fill();
+    ctx.lineWidth=4;ctx.strokeStyle='rgba(95,58,23,.5)';ctx.stroke();
+    ctx.fillStyle='#14532d';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(label,W/2,1236);
+    ctx.restore();
+  }
+  return canvas;
+}
+document.getElementById('shareAvatarBtn').addEventListener('click',function(){
+  var btn=this;
+  var canvas=null;
+  try{canvas=buildAvatarCanvas();}catch(e){canvas=null;}
+  if(!canvas){
+    showErr('o avatar ainda está carregando; tente de novo em instantes.');
+    return;
+  }
+  shareBusy(btn,true);
+  var blob=null;
+  try{blob=shareDataUrlBlob(canvas.toDataURL('image/png'));}catch(e){blob=null;}
+  shareBusy(btn,false);
+  if(blob)shareImageBlob(blob,'corrida-na-trilha-avatar.png',
+    'Meu avatar na Corrida na Trilha','🌳 Meu avatar na Corrida na Trilha!');
+  else showErr('não consegui gerar a imagem do avatar neste aparelho.');
+});
+
 
 /* Pose de corrida desenhada nos ossos, passada de verdade: coxas
    alternando frente/trás bem separadas, joelho dobrando forte quando
@@ -14026,7 +15055,7 @@ function poseRunner(dt,speedNorm){
      corre de costas para a câmera, o sinal é este) */
   root.rotation.z=0.3*lanePose;
   /* sapatos colados na ponta das canelas, acompanhando a passada */
-  avatar.updateMatrixWorld(true);
+  (current.root.parent||avatar).updateMatrixWorld(true);
   glueFoot(current,'Foot.L',current.ankleL);
   glueFoot(current,'Foot.R',current.ankleR);
 }
@@ -14583,15 +15612,32 @@ function updateGame(dt,renderIt){
   var shakeX=G.shake>0?(Math.random()-0.5)*0.14*G.shake:0;
   var shakeY=G.shake>0?(Math.random()-0.5)*0.1*G.shake:0;
   /* gás: câmera afasta um pouco e abre o ângulo, sensação de velocidade */
-  var camBack=4.95+G.gasBlend*0.85+(G.spectator?0.75:0);
-  var wantFov=(stage.clientWidth<stage.clientHeight?63:50)+G.gasBlend*9;
+  var duelBlend=(G.spectator&&typeof spec!=='undefined')?
+    (spec.duelBlend||0):0;
+  var duelMidX=G.playerX,duelMidZ=0;
+  if(duelBlend>0&&spec.rivalDisplay){
+    duelMidX=(G.playerX+(spec.rivalDisplay.x||0))/2;
+    duelMidZ=(spec.rivalZ||0)/2;
+  }
+  var portrait=stage.clientWidth<stage.clientHeight;
+  var camBack=4.95+G.gasBlend*0.85+(G.spectator?0.75:0)+
+    duelBlend*((portrait?2.9:2.1)+Math.min(2.0,(spec.duelGap||0)*0.2));
+  var wantFov=(portrait?63:50)+G.gasBlend*9+duelBlend*5;
   if(Math.abs(camera.fov-wantFov)>0.05){
     camera.fov+=(wantFov-camera.fov)*Math.min(1,dt*5);
     camera.updateProjectionMatrix();
   }
-  camera.position.set(G.playerX*0.48+shakeX,
-    2.78+G.playerY*0.42+G.gasBlend*0.22+shakeY+(G.spectator?0.35:0),camBack);
-  camera.lookAt(G.playerX*0.72,1.02+G.playerY*0.45,-7);
+  var camX=G.playerX*0.48+
+    (duelMidX*0.55-G.playerX*0.48)*duelBlend;
+  camera.position.set(camX+shakeX,
+    2.78+G.playerY*0.42+G.gasBlend*0.22+shakeY+(G.spectator?0.35:0)+
+      duelBlend*0.8,camBack);
+  camera.lookAt(
+    G.playerX*0.72+(duelMidX*0.82-G.playerX*0.72)*duelBlend,
+    1.02+G.playerY*0.45+duelBlend*0.12,
+    -7+duelMidZ*0.6*duelBlend);
+  if(G.spectator&&typeof spec!=='undefined'&&G.state==='running')
+    updateDuelTags();
   if(G.state==='countdown'){
     /* giro panorâmico: começa de frente (rosto, óculos, lenço com
        argola e pontas), passa pelos lados e pelas costas (ponta em V
